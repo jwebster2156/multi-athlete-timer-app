@@ -14,4 +14,12 @@ public class Athlete {
     private String lastName;
     @Enumerated(EnumType.STRING)
     private Gender gender;
+
+    public Athlete(String firstName, String lastName, Gender gender) {
+        this.firstName = firstName;
+        this.lastName = lastName;
+        this.gender = gender;
+    }
+
+    public Athlete() {}
 }
