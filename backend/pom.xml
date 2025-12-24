@@ -8,11 +8,11 @@
         <version>4.0.1</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
-    <groupId>com.jwebster.timerapp</groupId>
-    <artifactId>timer-api</artifactId>
+    <groupId>com.jwebster.athletetimer</groupId>
+    <artifactId>athlete-timer</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>timer-api</name>
-    <description>timer-api</description>
+    <name>athlete-timer</name>
+    <description>athlete-timer</description>
     <url/>
     <licenses>
         <license/>

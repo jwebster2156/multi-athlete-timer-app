@@ -1,4 +1,4 @@
-package com.jwebster.timerapp.entities;
+package com.jwebster.athletetimer.entities;
 
 public enum Gender {
     MALE,

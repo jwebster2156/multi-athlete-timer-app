@@ -1,6 +1,6 @@
-package com.jwebster.timerapp.repositories;
+package com.jwebster.athletetimer.repositories;
 
-import com.jwebster.timerapp.entities.Athlete;
+import com.jwebster.athletetimer.entities.Athlete;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
