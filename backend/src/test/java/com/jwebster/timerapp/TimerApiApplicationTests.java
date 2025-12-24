@@ -1,4 +1,4 @@
-package com.jwebster.timerapp.timerapi;
+package com.jwebster.timerapp;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
