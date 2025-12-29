@@ -1,0 +1,51 @@
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+
+            <div class="d-flex justify-content-between align-items-end">
+                <h2 class="display-4 fw-bold">Athlete Roster</h2>
+                @if (!isAddFormVisible) {
+                    <button (click)="toggleAddForm()" class="btn btn-success mb-3">+ New Athlete</button>
+                }
+            </div>
+
+            @if (isAddFormVisible) {
+                <app-athlete-form 
+                    [athleteToEdit]="selectedAthlete"
+                    (athleteSaved)="handleAthleteSaved()" 
+                    (athleteCancelled)="handleAthleteCancelled()">
+                </app-athlete-form>
+            }
+
+            @if (athletes.length > 0) {
+                <table class="table table-striped">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>First Name</th>
+                            <th>Last Name</th>
+                            <th>Gender</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (athlete of athletes; track athlete.id) {
+                            <tr>
+                                <td>{{ athlete.firstName }}</td>
+                                <td>{{ athlete.lastName }}</td>
+                                <td>{{ athlete.gender | titlecase }}</td>
+                                <td>
+                                    <button (click)="onEditPressed(athlete)" class="btn btn-sm btn-primary me-2">Edit</button>
+                                    <button (click)="onDeletePressed(athlete.id!)" class="btn btn-sm btn-danger">Delete</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            } @else {
+                <p>You haven't added any athletes to your roster yet!</p>
+            }
+            
+        </div>
+    </div>
+</div>
+
