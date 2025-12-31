@@ -36,51 +36,63 @@ public class DataLoader implements CommandLineRunner {
         if (athleteRepository.count() == 0) {
             // Create 10 athletes
             List<Athlete> athletes = List.of(
-                    new Athlete("Tiger", "Woods", Gender.MALE),
-                    new Athlete("Lewis", "Hamilton", Gender.MALE),
-                    new Athlete("Serena", "Williams", Gender.FEMALE),
-                    new Athlete("Simone", "Biles", Gender.FEMALE),
-                    new Athlete("Lionel", "Messi", Gender.MALE),
-                    new Athlete("Naomi", "Osaka", Gender.FEMALE),
-                    new Athlete("LeBron", "James", Gender.MALE),
-                    new Athlete("Katie", "Ledecky", Gender.FEMALE),
-                    new Athlete("Cristiano", "Ronaldo", Gender.MALE),
-                    new Athlete("Marta", "Vieira", Gender.FEMALE)
+                    new Athlete("Usain", "Bolt", Gender.MALE),
+                    new Athlete("Florence", "Griffith-Joyner", Gender.FEMALE),
+                    new Athlete("Eliud", "Kipchoge", Gender.MALE),
+                    new Athlete("Faith", "Kipyegon", Gender.FEMALE),
+                    new Athlete("Noah", "Lyles", Gender.MALE),
+                    new Athlete("Sha'Carri", "Richardson", Gender.FEMALE),
+                    new Athlete("Jakob", "Ingebrigtsen", Gender.MALE),
+                    new Athlete("Sifan", "Hassan", Gender.FEMALE),
+                    new Athlete("Wayde", "van Niekerk", Gender.MALE),
+                    new Athlete("Sydney", "McLaughlin-Levrone", Gender.FEMALE)
             );
             athleteRepository.saveAll(athletes);
         }
 
         if (raceRepository.count() == 0) {
-            // Create 3 Different Races
-            Race sprint = new Race("100m Dash", LocalDateTime.now().minusDays(2));
-            Race middleDist = new Race("800m Run", LocalDateTime.now().minusDays(1));
-            Race endurance = new Race("5K Championship", LocalDateTime.now());
+            // 1. Define the Races
+            Race dash = new Race("Olympic 100m Final", LocalDateTime.now().minusDays(5));
+            Race fullLap = new Race("Diamond League 400m", LocalDateTime.now().minusDays(3));
+            Race middleDist = new Race("World Champ 1500m", LocalDateTime.now().minusDays(1));
+            Race longDist = new Race("Grand Prix 5000m", LocalDateTime.now());
 
-            raceRepository.saveAll(List.of(sprint, middleDist, endurance));
+            raceRepository.saveAll(List.of(dash, fullLap, middleDist, longDist));
 
-            List<Athlete> allAthletes = athleteRepository.findAll();
+            // Fetch our 10 legend athletes
+            List<Athlete> all = athleteRepository.findAll();
+            // Indices: 0:Bolt, 1:Flo-Jo, 2:Kipchoge, 3:Kipyegon, 4:Lyles,
+            //          5:Richardson, 6:Ingebrigtsen, 7:Hassan, 8:van Niekerk, 9:McLaughlin
 
-            // Create 20 Performances
-            for (int i = 0; i < allAthletes.size(); i++) {
-                Athlete a = allAthletes.get(i);
+            // --- GROUP A: THE SPEEDSTERS (100m & 400m) ---
+            // Bolt, Flo-Jo, Lyles, Richardson, van Niekerk, McLaughlin
+            List<Integer> speedsters = List.of(0, 1, 4, 5, 8, 9);
+            for (int i : speedsters) {
+                // Everyone in this group runs the 100m (1 lap/split)
+                savePerformance(all.get(i), dash, List.of(10000L + (long)(Math.random() * 500)));
 
-                // Everyone does the 5K (10 performances)
-                // 5K has 5 laps
-                savePerformance(a, endurance, List.of(300000L, 310000L, 305000L, 290000L, 280000L));
-
-                // Even-indexed athletes do the 100m Dash (5 performances)
-                // Sprint has only 1 lap
-                if (i % 2 == 0) {
-                    savePerformance(a, sprint, List.of(12000L));
-                }
-
-                // Odd-indexed athletes do the 800m Run (5 performances)
-                // 800m has 2 laps
-                if (i % 2 != 0) {
-                    savePerformance(a, middleDist, List.of(58000L, 62000L));
+                // Crossover: Only the long-sprinters (van Niekerk & McLaughlin) run the 400m
+                if (i == 8 || i == 9) {
+                    savePerformance(all.get(i), fullLap, List.of(44000L + (long)(Math.random() * 1000)));
                 }
             }
-            System.out.println("Database Seeded: 3 Races, 10 Athletes, 20 Performances.");
+
+            // --- GROUP B: THE ENGINE ROOM (1500m & 5000m) ---
+            // Kipyegon, Ingebrigtsen, Hassan
+            List<Integer> milers = List.of(3, 6, 7);
+            for (int i : milers) {
+                // Everyone in this group runs the 1,500m (approx 4 laps)
+                savePerformance(all.get(i), middleDist, List.of(55000L, 58000L, 59000L, 56000L));
+
+                // Everyone in this group also "doubles up" in the 5,000m (12.5 laps, we'll do 5 major splits)
+                savePerformance(all.get(i), longDist, List.of(160000L, 162000L, 161000L, 159000L, 150000L));
+            }
+
+            // --- GROUP C: THE SPECIALIST (Marathoner in a 5K) ---
+            // Kipchoge (Index 2) is a marathoner, but he would realistically race a 5,000m
+            savePerformance(all.get(2), longDist, List.of(158000L, 160000L, 160000L, 158000L, 148000L));
+
+            System.out.println("Database Seeded: Realistic Track Crossovers established.");
         }
     }
 
