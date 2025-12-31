@@ -1,0 +1,7 @@
+package com.jwebster.athletetimer.repositories;
+
+import com.jwebster.athletetimer.entities.Performance;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface PerformanceRepository extends JpaRepository<Performance, Long> {
+}
