@@ -5,7 +5,7 @@ import com.jwebster.athletetimer.entities.Race;
 import com.jwebster.athletetimer.services.RaceService;
 import org.springframework.web.bind.annotation.*;
 
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(origins = "*")
 @RestController
 @RequestMapping("/api/races")
 public class RaceController {
