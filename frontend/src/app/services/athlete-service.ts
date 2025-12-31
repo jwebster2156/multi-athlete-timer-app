@@ -8,9 +8,13 @@ import { Athlete } from '../models/athlete';
 })
 export class AthleteService {
 
-  private apiUrl = 'http://localhost:8080/api/athletes';
-
+  // AthleteController URL
+  private apiUrl: string = 'http://192.168.1.211:8080/api/athletes';
+  
+  // Inject HTTP client
   constructor(private http: HttpClient) {}
+
+  // Service methods: send or receive data to or from controller
 
   getAthletes(): Observable<Athlete[]> {
     return this.http.get<Athlete[]>(this.apiUrl);

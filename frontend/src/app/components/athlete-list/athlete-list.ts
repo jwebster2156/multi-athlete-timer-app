@@ -24,7 +24,7 @@ export class AthleteList implements OnInit {
   ngOnInit(): void {
     this.loadAthletes();
 
-    }
+  }
 
   // Loads all athletes from database
   loadAthletes(): void {

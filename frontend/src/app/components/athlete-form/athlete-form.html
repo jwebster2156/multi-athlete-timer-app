@@ -1,4 +1,4 @@
-<div class="card p-3 mb-4 shadow-sm">
+<div class="card p-3 mb-4 shadow-sm" style="width: 100%;">
     <form #athleteForm="ngForm" ngNativeValidate>
         <div class="row g-2">
             <!-- First Name input (required) -->
@@ -21,17 +21,17 @@
                 </select>
             </div>
             <!-- Shows add button if "Add" was selected or update button if "Edit" was selected -->
-            <div class="col-md-2">
+            <div class="col-6 col-md-auto">
                 @if (athleteToEdit === null) {
-                    <button (click)="onAddAthlete()" [disabled]="athleteForm.invalid" class="btn btn-success w-100">Add</button>
+                    <button (click)="onAddAthlete()" [disabled]="athleteForm.invalid" class="btn btn-success w-100 px-4">Add</button>
                 }
                 @else {
-                    <button (click)="onUpdateAthlete()" [disabled]="athleteForm.invalid" class="btn btn-primary w-100">Update</button>
+                    <button (click)="onUpdateAthlete()" [disabled]="athleteForm.invalid" class="btn btn-primary w-100 px-4">Update</button>
                 }
             </div>
             <!-- Cancel button -->
-            <div class="col-md-2">
-                <button (click)="onCancelAthlete()" class="btn btn-danger w-100">Cancel</button>
+            <div class="col-6 col-md-auto">
+                <button (click)="onCancelAthlete()" class="btn btn-danger w-100 px-4">Cancel</button>
             </div>        
         </div>
     </form>

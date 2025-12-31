@@ -1,50 +1,65 @@
-<div class="container mt-4">
+<div class="container mt-4 mb-4">
     <div class="row justify-content-center">
-        <div class="col-md-8 col-lg-6">
+        <div class="col-lg-auto col-md-auto">
 
-            <div class="d-flex justify-content-between align-items-end">
-                <h2 class="display-4 fw-bold">Athlete Roster</h2>
+            <div class="d-flex gap-5 justify-content-between align-items-end">
+                <h2 class="display-5 fw-bold">Athlete Roster</h2>
                 @if (!isAddFormVisible) {
                     <button (click)="toggleAddForm()" class="btn btn-success mb-3">+ New Athlete</button>
                 }
             </div>
 
-            @if (isAddFormVisible) {
-                <app-athlete-form 
-                    [athleteToEdit]="selectedAthlete"
-                    (athleteSaved)="handleAthleteSaved()" 
-                    (athleteCancelled)="handleAthleteCancelled()">
-                </app-athlete-form>
-            }
+            <div style="width: 550px; max-width: 100%;">
 
-            @if (athletes.length > 0) {
-                <table class="table table-striped">
-                    <thead class="table-dark">
-                        <tr>
-                            <th>First Name</th>
-                            <th>Last Name</th>
-                            <th>Gender</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
+                @if (isAddFormVisible) {
+                    <app-athlete-form 
+                        [athleteToEdit]="selectedAthlete"
+                        (athleteSaved)="handleAthleteSaved()" 
+                        (athleteCancelled)="handleAthleteCancelled()">
+                    </app-athlete-form>
+                }
+
+
+                @if (athletes.length > 0) {
+                    <div class="list-group shadow-sm">
                         @for (athlete of athletes; track athlete.id) {
-                            <tr>
-                                <td>{{ athlete.firstName }}</td>
-                                <td>{{ athlete.lastName }}</td>
-                                <td>{{ athlete.gender | titlecase }}</td>
-                                <td>
-                                    <button (click)="onEditPressed(athlete)" class="btn btn-sm btn-primary me-2">Edit</button>
-                                    <button (click)="onDeletePressed(athlete.id!)" class="btn btn-sm btn-danger">Delete</button>
-                                </td>
-                            </tr>
+                            <div class="list-group-item p-3">
+                                <div class="row align-items-center">
+                                    
+                                    <div class="col-7">
+                                        <h5 class="mb-1 fw-bold text-light text-wrap">
+                                            {{ athlete.firstName }} {{ athlete.lastName }}
+                                        </h5>
+                                        <span class="badge rounded-pill border shadow-sm"
+                                            [class.bg-primary]="athlete.gender === 'MALE'"
+                                            [class.bg-danger]="athlete.gender === 'FEMALE'">
+                                            {{ athlete.gender | titlecase }}
+                                        </span>
+                                    </div>
+
+                                    <div class="col-5 d-flex gap-1 justify-content-end">
+                                        <button (click)="onEditPressed(athlete)" 
+                                                class="btn btn-sm btn-primary py-2 px-2 flex-fill flex-md-grow-0 shadow-sm px-md-4">
+                                            Edit
+                                        </button>
+                                        <button (click)="onDeletePressed(athlete.id!)" 
+                                                class="btn btn-sm btn-danger py-2 px-2 flex-fill flex-md-grow-0 shadow-sm px-md-4">
+                                            Delete
+                                        </button>
+                                    </div>
+
+                                </div>
+                            </div>
                         }
-                    </tbody>
-                </table>
-            } @else {
-                <p>You haven't added any athletes to your roster yet!</p>
-            }
-            
+                    </div>
+                } @else {
+                    <div class="text-center p-5 border rounded bg-light">
+                        <p class="mb-0 text-muted">You haven't added any athletes to your roster yet!</p>
+                    </div>
+                }
+
+            </div>
+                        
         </div>
     </div>
 </div>
