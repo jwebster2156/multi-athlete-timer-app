@@ -1,0 +1,38 @@
+<div class="card p-3 mb-4 shadow-sm" style="width: 100%;">
+    <form #athleteForm="ngForm" ngNativeValidate>
+        <div class="row g-2">
+            <!-- First Name input (required) -->
+            <div class="col-md-12">
+                <input type="text" [(ngModel)]="newAthlete.firstName" name="firstName" #firstName="ngModel" required 
+                class="form-control" [class.is-invalid]="firstName.invalid && firstName.touched" placeholder="First Name">
+            </div>
+            <!-- Last Name input (required) -->
+            <div class="col-md-12">
+                <input type="text" [(ngModel)]="newAthlete.lastName" name="lastName" #lastName="ngModel" required
+                class="form-control" [class.is-invalid]="lastName.invalid && lastName.touched" placeholder="Last Name">
+            </div>
+            <!-- Gender dropdown (required) -->
+            <div class="col-md-12">
+                <select [(ngModel)]="newAthlete.gender" name="gender" #gender="ngModel" required
+                class="form-select" [class.is-invalid]="gender.invalid && gender.touched">
+                    <option value="" disabled selected>Gender</option>
+                    <option value="MALE">Male</option>
+                    <option value="FEMALE">Female</option>
+                </select>
+            </div>
+            <!-- Shows add button if "Add" was selected or update button if "Edit" was selected -->
+            <div class="col-6 col-md-auto">
+                @if (athleteToEdit === null) {
+                    <button (click)="onAddAthlete()" [disabled]="athleteForm.invalid" class="btn btn-success w-100 px-4">Add</button>
+                }
+                @else {
+                    <button (click)="onUpdateAthlete()" [disabled]="athleteForm.invalid" class="btn btn-primary w-100 px-4">Update</button>
+                }
+            </div>
+            <!-- Cancel button -->
+            <div class="col-6 col-md-auto">
+                <button (click)="onCancelAthlete()" class="btn btn-danger w-100 px-4">Cancel</button>
+            </div>        
+        </div>
+    </form>
+</div>
