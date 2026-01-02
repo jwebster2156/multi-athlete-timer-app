@@ -10,7 +10,7 @@ export class AthleteService {
 
   // AthleteController URL
   private apiUrl: string = 'http://192.168.1.84:8080/api/athletes';
-  
+
   // Inject HTTP client
   constructor(private http: HttpClient) {}
 
@@ -35,5 +35,5 @@ export class AthleteService {
   updateAthleteById(id: number, athlete: Athlete): Observable<Athlete> {
     return this.http.put<Athlete>(`${this.apiUrl}/${id}`, athlete);
   }
-  
+
 }

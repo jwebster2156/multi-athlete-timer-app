@@ -86,7 +86,7 @@ export class AthleteList implements OnInit {
     console.log("Athlete changes successfully cancelled");
     this.selectedAthlete = null;
   }
-      
+
 }
 
 
