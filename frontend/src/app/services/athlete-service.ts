@@ -9,7 +9,7 @@ import { Athlete } from '../models/athlete';
 export class AthleteService {
 
   // AthleteController URL
-  private apiUrl: string = 'http://192.168.1.84:8080/api/athletes';
+  private apiUrl: string = 'http://192.168.1.211:8080/api/athletes';
 
   // Inject HTTP client
   constructor(private http: HttpClient) {}

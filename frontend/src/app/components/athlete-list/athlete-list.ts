@@ -13,6 +13,7 @@ import { AthleteForm } from '../athlete-form/athlete-form';
 export class AthleteList implements OnInit {
 
   athletes: Athlete[] = [];
+  isLoading: boolean = true;
   isAddFormVisible: boolean = false;
   selectedAthlete: Athlete | null = null;
 
@@ -33,6 +34,7 @@ export class AthleteList implements OnInit {
       // Backend responds with list of athletes which are saved into local variable
       next: (athleteList) => {
         this.athletes = athleteList;
+        this.isLoading = false;
         console.log('Successfully retrieved athletes:', athleteList)
 
         // Detect changes (so that err doesn't get displayed before data can load)

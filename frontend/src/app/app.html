@@ -1,1 +1,39 @@
-<router-outlet></router-outlet>
+<nav class="navbar navbar-dark bg-dark border-bottom border-secondary shadow-sm mb-4">
+    <div class="container d-flex justify-content-between align-items-center">
+        
+        <a class="navbar-brand fw-bold d-flex align-items-center gap-2" routerLink="/">
+            <div class="bg-danger rounded" style="width: 4px; height: 28px;"></div>
+            <span class="fs-3 tracking-tight">
+                MULTI<span class="text-danger">-</span>ATHLETE <span class="fw-light text-white-50">TIMER</span>
+            </span>
+        </a>
+
+        
+
+        <div class="btn-group shadow-sm" role="group" aria-label="Main Navigation">
+            <a routerLink="/athlete-roster" 
+               routerLinkActive="btn-success active" 
+               [routerLinkActiveOptions]="{exact: true}"
+               class="btn btn-outline-success px-4 py-1">
+               Roster
+            </a>
+            
+            <a routerLink="/race-setup" 
+               routerLinkActive="btn-warning active" 
+               class="btn btn-outline-warning px-3 py-1">
+               Race Setup
+            </a>
+
+            <a routerLink="/race-timer" 
+               routerLinkActive="btn-danger active" 
+               class="btn btn-outline-danger px-4 py-1">
+               Timer
+            </a>
+        </div>
+
+    </div>
+</nav>
+
+<main>
+    <router-outlet></router-outlet>
+</main>

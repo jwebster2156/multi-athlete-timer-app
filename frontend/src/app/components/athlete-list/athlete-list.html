@@ -19,45 +19,47 @@
                     </app-athlete-form>
                 }
 
+                @if (!isLoading) {
 
-                @if (athletes.length > 0) {
-                    <div class="list-group shadow-sm">
-                        @for (athlete of athletes; track athlete.id) {
-                            <div class="list-group-item p-3">
-                                <div class="row align-items-center">
+                    @if (athletes.length > 0) {
+                        <div class="list-group shadow-sm">
+                            @for (athlete of athletes; track athlete.id) {
+                                <div class="list-group-item p-3">
+                                    <div class="row align-items-center">
 
-                                    <div class="col-7">
-                                        <h5 class="mb-1 fw-bold text-light text-wrap">
-                                            {{ athlete.firstName }} {{ athlete.lastName }}
-                                        </h5>
-                                        <span class="badge rounded-pill border shadow-sm"
-                                            [class.bg-primary]="athlete.gender === 'MALE'"
-                                            [class.bg-danger]="athlete.gender === 'FEMALE'">
-                                            {{ athlete.gender | titlecase }}
-                                        </span>
+                                        <div class="col-7">
+                                            <h5 class="mb-1 fw-bold text-light text-wrap">
+                                                {{ athlete.firstName }} {{ athlete.lastName }}
+                                            </h5>
+                                            <span class="badge rounded-pill border shadow-sm"
+                                                [class.bg-primary]="athlete.gender === 'MALE'"
+                                                [class.bg-danger]="athlete.gender === 'FEMALE'">
+                                                {{ athlete.gender | titlecase }}
+                                            </span>
+                                        </div>
+
+                                        <div class="col-5 d-flex gap-1 justify-content-end">
+                                            <button (click)="onEditPressed(athlete)"
+                                                    class="btn btn-primary px-3 flex-fill flex-md-grow-0 shadow-sm px-md-4">
+                                                Edit
+                                            </button>
+                                            <button (click)="onDeletePressed(athlete.id!)"
+                                                    class="btn btn-danger flex-fill flex-md-grow-0 shadow-sm px-md-4">
+                                                Delete
+                                            </button>
+                                        </div>
+
                                     </div>
-
-                                    <div class="col-5 d-flex gap-1 justify-content-end">
-                                        <button (click)="onEditPressed(athlete)"
-                                                class="btn btn-primary px-3 flex-fill flex-md-grow-0 shadow-sm px-md-4">
-                                            Edit
-                                        </button>
-                                        <button (click)="onDeletePressed(athlete.id!)"
-                                                class="btn btn-danger flex-fill flex-md-grow-0 shadow-sm px-md-4">
-                                            Delete
-                                        </button>
-                                    </div>
-
                                 </div>
-                            </div>
-                        }
-                    </div>
-                } @else {
+                            }
+                        </div>
+                    } @else {
 
-                    <p class="mb-0 text-light">You haven't added any athletes to your roster yet!</p>
+                        <h6 class="mt-2 text-light">You haven't added any athletes to your roster yet!</h6>
+
+                    }
 
                 }
-
             </div>
 
         </div>

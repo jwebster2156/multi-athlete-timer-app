@@ -1,4 +1,4 @@
-<div class="container mt-4 mb-4">
+<div class="container setup-content mt-4 mb-5">
     <div class="row justify-content-center">
         <div class="col-lg-auto col-md-auto">
 
@@ -7,38 +7,73 @@
             </div>
 
             <div style="width: 550px; max-width: 100%;">
+                @if (!isLoading) {
+                    @if (selectableAthletes.length > 0) {
+                        <h5>Select athletes to time:</h5>
+                        <div class="list-group shadow-sm">
+                            @for (athlete of selectableAthletes; track athlete.id) {
+                                <div class="list-group-item p-3">
+                                    <div class="row align-items-center">
+                                        
+                                        <div class="col-7">
+                                            <h5 class="mb-1 fw-bold text-light text-wrap">
+                                                {{ athlete.firstName }} {{ athlete.lastName }}
+                                            </h5>
+                                            <span class="badge rounded-pill border shadow-sm"
+                                                [class.bg-primary]="athlete.gender === 'MALE'"
+                                                [class.bg-danger]="athlete.gender === 'FEMALE'">
+                                                {{ athlete.gender | titlecase }}
+                                            </span>
+                                        </div>
 
-                @if (selectableAthletes.length > 0) {
-                    <div class="list-group shadow-sm">
-                        @for (athlete of selectableAthletes; track athlete.id) {
-                            <div class="list-group-item p-3">
-                                <div class="row align-items-center">
-                                    
-                                    <div class="col-7">
-                                        <h5 class="mb-1 fw-bold text-light text-wrap">
-                                            {{ athlete.firstName }} {{ athlete.lastName }}
-                                        </h5>
-                                        <span class="badge rounded-pill border shadow-sm"
-                                            [class.bg-primary]="athlete.gender === 'MALE'"
-                                            [class.bg-danger]="athlete.gender === 'FEMALE'">
-                                            {{ athlete.gender | titlecase }}
-                                        </span>
+                                        <div class="col-5 d-flex justify-content-end">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox"
+                                                    [(ngModel)]="athlete.isSelected"
+                                                    (change)="updateSelectedCount()"
+                                                    style="transform: scale(1.5); cursor: pointer;">
+                                            </div>
+
+                                        </div>
+
                                     </div>
-
                                 </div>
-                            </div>
-                        }
-                    </div>
-                } @else {
-                    
-                    <p class="mb-0 text-light">To get started: add athletes to your roster
-                        <a routerLink="/athlete-roster">here</a>.</p>
-                    
-                }
-
-            </div>
+                            }
+                        </div>
+                    } @else {
                         
+                        <h6 class="mt-2 text-light">To get started: add athletes to your
+                            <a routerLink="/athlete-roster" class="link-info link-emphasis fw-bold">Roster</a>.</h6>
+                        
+                    }
+                }
+            </div>     
         </div>
+    </div>
+</div>
+
+<div class="fixed-bottom bg-dark border-top border-secondary p-3 shadow-lg">
+    <div class="container d-flex justify-content-between align-items-center" style="max-width: 550px;">
+        
+        <span class="text-light fw-bold" style="font-size: larger;">
+            {{ selectedCount }} 
+            @if (selectedCount === 1) {
+                Athlete Selected
+            }
+            @else {
+                Athletes Selected
+            }
+        </span>
+
+        <button 
+                (click)="onConfirmSelection()"
+                [disabled]="selectedCount === 0"
+                class="btn rounded-pill px-4 py-2 fw-bold shadow-sm"
+                [class.btn-secondary]="selectedCount === 0"
+                [class.btn-success]="selectedCount > 0">
+            CONFIRM SELECTION <i class="bi bi-play-fill ms-1"></i>
+        </button>
+        
     </div>
 </div>
 

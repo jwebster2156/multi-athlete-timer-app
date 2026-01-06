@@ -1,0 +1,11 @@
+.setup-content {
+    padding-bottom: 60px; 
+}
+
+.fixed-bottom {
+    z-index: 1030;
+}
+
+.btn {
+    transition: all 0.3s ease;
+}

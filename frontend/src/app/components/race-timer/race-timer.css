@@ -1,0 +1,49 @@
+/* 1. Kill the hover effect (No color change when mouse is just over it) */
+.btn-outline-success:hover, 
+.btn-outline-warning:hover,
+.btn-outline-danger:hover {
+    background-color: transparent !important;
+    color: inherit !important;
+    /* Keeps the border the same color on hover */
+}
+
+/* 2. Kill the 'stuck' focus state */
+.btn:focus, .btn:active:focus {
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+/* 3. The "Press & Flash" Effect (Only while finger/mouse is DOWN) */
+.btn-outline-success:active {
+    background-color: #198754 !important; /* Flash Green */
+    color: white !important;
+    transform: translateY(2px); /* Physical 'down' movement */
+}
+
+.btn-outline-warning:active {
+    background-color: #ffc107 !important; /* Flash Yellow */
+    color: black !important;
+    transform: translateY(2px);
+}
+
+/* 4. Smooth snap back */
+.btn {
+    transition: transform 0.05s linear;
+}
+
+/* This targets the font specifically to make numbers act like they are in a grid */
+.timer {  
+    /* font-family: 'JetBrains Mono', monospace; */
+    font-variant-numeric: tabular-nums;
+
+}
+
+.master-clock-size {
+    /* This makes it significantly larger than display-1 */
+    font-size: 6rem; 
+    /* This keeps it responsive so it doesn't break on phones */
+    font-size: clamp(3.5rem, 15vw, 7rem); 
+    line-height: 1;
+    /* letter-spacing: -5px; Makes it look more professional/tight */
+    letter-spacing: -3px;
+}
