@@ -1,0 +1,35 @@
+.race-header-row {
+    cursor: pointer;
+}
+
+.timer {
+    font-variant-numeric: tabular-nums;
+}
+
+.results-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.78);
+    z-index: 1050;
+    overflow-y: auto;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+}
+
+.results-modal-card {
+    width: 100%;
+    max-width: 560px;
+    margin-top: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.btn-outline-secondary:hover {
+    background-color: transparent !important;
+    color: inherit !important;
+}
+
+.btn:focus, .btn:active:focus {
+    box-shadow: none !important;
+    outline: none !important;
+}

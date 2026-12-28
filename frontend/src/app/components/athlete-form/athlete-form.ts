@@ -1,6 +1,8 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 import { Athlete } from '../../models/athlete';
+import { Team } from '../../models/team';
 import { AthleteService } from '../../services/athlete-service';
+import { UiFeedbackService } from '../../services/ui-feedback-service';
 import { FormsModule } from '@angular/forms';
 
 
@@ -10,78 +12,89 @@ import { FormsModule } from '@angular/forms';
   templateUrl: './athlete-form.html',
   styleUrl: './athlete-form.css',
 })
-export class AthleteForm {
+export class AthleteForm implements OnChanges {
 
   @Output() athleteSaved = new EventEmitter<void>();
   @Output() athleteCancelled = new EventEmitter<void>();
   @Input() athleteToEdit: Athlete | null = null;
+  @Input() teams: Team[] = [];
+
+  // Explicit string sentinel so the required select forces picking a team OR "No Team"
+  selectedTeamValue: string = '';
 
   newAthlete: Athlete = {
     firstName: '',
     lastName: '',
-    gender: ''
-  }
+    team: null
+  };
 
-  // When the parent inputs Athlete object into athleteToEdit, the data is copied to newAthlete so it can be displayed in form.
-  // This happens when user hit "Edit" next to an athlete entry on the athlete-list page.
   ngOnChanges(): void {
     if (this.athleteToEdit != null) {
       this.newAthlete.id = this.athleteToEdit.id;
       this.newAthlete.firstName = this.athleteToEdit.firstName;
       this.newAthlete.lastName = this.athleteToEdit.lastName;
-      this.newAthlete.gender = this.athleteToEdit.gender;
+      this.newAthlete.team = this.athleteToEdit.team;
+      this.selectedTeamValue = this.athleteToEdit.team?.id != null
+        ? String(this.athleteToEdit.team.id)
+        : 'NO_TEAM';
+    } else {
+      this.resetForm();
     }
   }
 
-  // Service injection
-  constructor(private athleteService: AthleteService) {}
+  constructor(
+    private athleteService: AthleteService,
+    private feedback: UiFeedbackService
+  ) {}
 
-  // Sends new athlete from html form to database with POST request
+  private buildAthletePayload(): Athlete {
+    const team = this.selectedTeamValue === 'NO_TEAM' || !this.selectedTeamValue
+      ? null
+      : this.teams.find(t => String(t.id) === this.selectedTeamValue) ?? null;
+
+    return {
+      ...this.newAthlete,
+      team
+    };
+  }
+
   onAddAthlete(): void {
-    this.athleteService.addAthlete(this.newAthlete).subscribe({
+    const payload = this.buildAthletePayload();
+    this.athleteService.addAthlete(payload).subscribe({
       next: (athlete) => {
-        console.log('Athlete succesfully added:', athlete)
-
-        // Clears the current athlete object
+        console.log('Athlete successfully added:', athlete);
+        this.feedback.showToast(`${athlete.firstName} ${athlete.lastName} added!`, 'success');
         this.resetForm();
-
-        // Tells athlete-list component that new athlete was added and a refresh is needed
         this.athleteSaved.emit();
       },
-      error: (err) => {
-        console.log('There was an error adding the athlete')
+      error: () => {
+        this.feedback.showToast('Failed to add athlete.', 'danger');
       }
     });
   }
 
-  // Updates athlete from html form to database with PUT request
   onUpdateAthlete(): void {
-    this.athleteService.updateAthleteById(this.newAthlete.id!, this.newAthlete).subscribe({
+    const payload = this.buildAthletePayload();
+    this.athleteService.updateAthleteById(payload.id!, payload).subscribe({
       next: (athlete) => {
-        console.log('Athlete successfully updated:', athlete)
-
-        // Clears the current athlete object
+        console.log('Athlete successfully updated:', athlete);
+        this.feedback.showToast(`${athlete.firstName} ${athlete.lastName} updated!`, 'success');
         this.resetForm();
-
-        // Tells athlete-list component that new athlete was added and a refresh is needed
         this.athleteSaved.emit();
       },
-      error: (err) => {
-        console.log('There was an error updating the athlete')
+      error: () => {
+        this.feedback.showToast('Failed to update athlete.', 'danger');
       }
     });
   }
 
-  // Cancels new athlete creation and notifies the html page 
   onCancelAthlete(): void {
-    // Clears the current athlete object
-    this.resetForm;
-
-    // Notify athlete-list html page to remove the add athlete form 
+    this.resetForm();
     this.athleteCancelled.emit();
   }
 
   resetForm(): void {
-     this.newAthlete = {firstName: '', lastName: '', gender: ''};
-   }
+    this.newAthlete = { firstName: '', lastName: '', team: null };
+    this.selectedTeamValue = '';
+  }
 }

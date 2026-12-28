@@ -8,49 +8,98 @@ import com.jwebster.athletetimer.entities.Race;
 import com.jwebster.athletetimer.repositories.AthleteRepository;
 import com.jwebster.athletetimer.repositories.PerformanceRepository;
 import com.jwebster.athletetimer.repositories.RaceRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
+import java.util.List;
 
 @Service
 public class RaceService {
 
-    @Autowired
-    private AthleteRepository athleteRepository;
+    private final AthleteRepository athleteRepository;
+    private final PerformanceRepository performanceRepository;
+    private final RaceRepository raceRepository;
 
-    @Autowired
-    private PerformanceRepository performanceRepository;
+    public RaceService(
+            AthleteRepository athleteRepository,
+            PerformanceRepository performanceRepository,
+            RaceRepository raceRepository
+    ) {
+        this.athleteRepository = athleteRepository;
+        this.performanceRepository = performanceRepository;
+        this.raceRepository = raceRepository;
+    }
 
-    @Autowired
-    private RaceRepository raceRepository;
+    public List<Race> getAllRaces() {
+        return raceRepository.findAllByOrderByStartTimeDesc();
+    }
+
+    public Race getRaceById(Long id) {
+        return raceRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Race with id " + id + " not found."));
+    }
 
     @Transactional
-    public Race submitRaceResults(RaceSubmissionDTO raceDTO) {
-        // Create race object and transfer data from DTO to entity
-        Race race = new Race(raceDTO.getRaceName(), raceDTO.getStartTime());
+    public void deleteRaceById(Long id) {
+        if (!raceRepository.existsById(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Race with id " + id + " not found.");
+        }
+        raceRepository.deleteById(id);
+    }
 
-        // Save race now in order to auto-generate an id. Race object has an id after this step.
-        race = raceRepository.save(race);
+    @Transactional
+    public Race updateRace(Long id, RaceSubmissionDTO raceDTO) {
+        Race race = raceRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Race with id " + id + " not found."));
 
-        // Loop through each performance in race DTO, transfer data from performance DTO to performance entity
+        race.setRaceName(raceDTO.getRaceName());
+        race.setStartTime(raceDTO.getStartTime());
+        race.getPerformances().clear();
+        raceRepository.saveAndFlush(race);
+
         for (PerformanceSubmissionDTO perfDTO : raceDTO.getPerformances()) {
-            // Each performance must be linked to an athlete. Get athlete from DTO.
             Athlete athlete = athleteRepository.findById(perfDTO.getAthleteId())
-                    .orElseThrow(() -> new RuntimeException("Athlete not found with ID: " + perfDTO.getAthleteId()));
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Athlete not found with ID: " + perfDTO.getAthleteId()));
 
-            // Create a new performance object and transfer each field over from the DTO to the entity
             Performance performance = new Performance();
             performance.setAthlete(athlete);
             performance.setRace(race);
             performance.setTotalTimeMillis(perfDTO.getTotalTimeMillis());
-            // Create a fresh arraylist so that the DTO and the performance object don't point to the same list
-            performance.setLaps(new ArrayList<>(perfDTO.getLaps()));
+            performance.setLaps(perfDTO.getLaps() != null ? new ArrayList<>(perfDTO.getLaps()) : new ArrayList<>());
+            performance.setRelayGroupId(perfDTO.getRelayGroupId());
+            performance.setRelayLeg(perfDTO.getRelayLeg());
+            performance.setRelayTotalLegs(perfDTO.getRelayTotalLegs());
+
+            race.getPerformances().add(performance);
+        }
+
+        return raceRepository.save(race);
+    }
+
+    @Transactional
+    public Race submitRaceResults(RaceSubmissionDTO raceDTO) {
+        Race race = new Race(raceDTO.getRaceName(), raceDTO.getStartTime());
+        race = raceRepository.save(race);
+
+        for (PerformanceSubmissionDTO perfDTO : raceDTO.getPerformances()) {
+            Athlete athlete = athleteRepository.findById(perfDTO.getAthleteId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Athlete not found with ID: " + perfDTO.getAthleteId()));
+
+            Performance performance = new Performance();
+            performance.setAthlete(athlete);
+            performance.setRace(race);
+            performance.setTotalTimeMillis(perfDTO.getTotalTimeMillis());
+            performance.setLaps(perfDTO.getLaps() != null ? new ArrayList<>(perfDTO.getLaps()) : new ArrayList<>());
+            performance.setRelayGroupId(perfDTO.getRelayGroupId());
+            performance.setRelayLeg(perfDTO.getRelayLeg());
+            performance.setRelayTotalLegs(perfDTO.getRelayTotalLegs());
 
             performanceRepository.save(performance);
         }
 
-        return race;
+        return raceRepository.findById(race.getId()).orElse(race);
     }
 }

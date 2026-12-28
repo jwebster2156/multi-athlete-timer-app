@@ -1,0 +1,489 @@
+<div class="container mt-2 mt-md-3 mb-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-auto col-md-auto">
+
+            <div class="d-flex gap-3 justify-content-between align-items-center mb-2">
+                <h2 class="display-5 fw-bold mb-0">Races</h2>
+                <div class="d-flex flex-column gap-1" style="min-width: 120px;">
+                    <button (click)="openAddRaceModal()" class="btn btn-sm btn-outline-success w-100">+ Add Race</button>
+                </div>
+            </div>
+
+            <div style="width: 550px; max-width: 100%;">
+                @if (!isLoading) {
+                    @if (errorMessage) {
+                        <div class="alert alert-danger mt-2" role="alert">
+                            {{ errorMessage }}
+                        </div>
+                    } @else if (races.length > 0) {
+                        <div class="mb-2">
+                            <input type="text"
+                                   [(ngModel)]="searchQuery"
+                                   name="raceSearch"
+                                   placeholder="Search races or athletes..."
+                                   class="form-control form-control-sm bg-dark text-light border-secondary mb-2">
+
+                            <div class="d-flex gap-2">
+                                <select [(ngModel)]="filterValue"
+                                        name="raceFilter"
+                                        aria-label="Filter races"
+                                        class="form-select form-select-sm bg-dark text-light border-secondary"
+                                        style="max-width: 50%;">
+                                    <option value="ALL">All Races</option>
+                                    <option value="RELAYS">Relays Only</option>
+                                    <option value="INDIVIDUALS">Individuals Only</option>
+                                    <option value="NO_TEAM">Has No Team</option>
+                                    @for (team of availableTeams; track team.id) {
+                                        <option [value]="'TEAM:' + team.id">{{ team.name }}</option>
+                                    }
+                                </select>
+
+                                <select [(ngModel)]="sortField"
+                                        name="raceSort"
+                                        aria-label="Sort races"
+                                        class="form-select form-select-sm bg-dark text-light border-secondary flex-grow-1">
+                                    <option value="date">Sort: Date</option>
+                                    <option value="name">Sort: Name</option>
+                                    <option value="participants">Sort: Athletes</option>
+                                </select>
+
+                                <button type="button"
+                                        (click)="toggleSortDirection()"
+                                        class="btn btn-sm btn-outline-secondary text-light border-secondary px-2 flex-shrink-0"
+                                        [attr.aria-label]="sortDirection === 'asc' ? 'Sort ascending' : 'Sort descending'">
+                                    {{ sortDirection === 'asc' ? '↑' : '↓' }}
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-column gap-2">
+                            @for (race of filteredAndSortedRaces; track race.id) {
+                                @let expanded = isRaceExpanded(race.id);
+                                @let relayGroups = getRelayGroups(race);
+                                @let individuals = getIndividualPerformances(race);
+
+                                <div class="card bg-dark text-white border-secondary shadow-sm">
+                                    <div class="card-body p-3 race-header-row"
+                                         (click)="toggleRace(race.id)">
+                                        <div class="d-flex justify-content-between align-items-start gap-2">
+                                            <div class="min-w-0 flex-grow-1">
+                                                <h5 class="mb-1 fw-bold text-light text-truncate">{{ race.raceName }}</h5>
+                                                <div class="d-flex flex-wrap align-items-center gap-1 small text-white-50">
+                                                    <span>{{ race.startTime | date:'MMM d, y · h:mm a' }}</span>
+                                                    <span>·</span>
+                                                    <span class="badge bg-secondary">
+                                                        {{ race.performances.length }}
+                                                        {{ race.performances.length === 1 ? 'athlete' : 'athletes' }}
+                                                    </span>
+                                                    @if (raceHasRelay(race)) {
+                                                        <span class="badge bg-info text-dark">Relay</span>
+                                                    }
+                                                </div>
+                                            </div>
+                                            <span class="text-light flex-shrink-0" style="font-size: 1.1rem; line-height: 1.4;">
+                                                {{ expanded ? '▲' : '▼' }}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    @if (expanded) {
+                                        <div class="card-body pt-0 px-3 pb-3 border-top border-secondary border-opacity-50">
+                                            @for (group of relayGroups; track group.groupId) {
+                                                <div class="mt-2 p-2 rounded border border-2 bg-dark bg-opacity-25"
+                                                     [style.border-color]="getRelayBorderColor(group.groupId)">
+                                                    <div class="d-flex justify-content-between align-items-center px-1 pb-2 mb-2 border-bottom border-secondary border-opacity-50">
+                                                        <span class="badge rounded-pill"
+                                                              [class]="getRelayBadgeClass(group.groupId)">
+                                                            RELAY {{ group.groupId }}
+                                                        </span>
+                                                        <span class="timer fw-mono text-white fs-5">{{ group.totalTime | stopwatch }}</span>
+                                                    </div>
+
+                                                    <div class="d-flex flex-column gap-2">
+                                                        @for (perf of group.entries; track perf.id) {
+                                                            <div class="bg-dark border border-secondary border-opacity-75 rounded p-2"
+                                                                 [style.border-left]="'4px solid ' + getRelayBorderColor(group.groupId)">
+                                                                <div class="d-flex justify-content-between align-items-center gap-2">
+                                                                    <div class="min-w-0 flex-grow-1">
+                                                                        <div class="d-flex align-items-center gap-1 flex-wrap">
+                                                                            <span class="badge rounded-pill"
+                                                                                  [class]="getRelayBadgeClass(group.groupId)">
+                                                                                #{{ perf.relayLeg }}/{{ perf.relayTotalLegs }}
+                                                                            </span>
+                                                                            <span class="fw-bold text-danger text-truncate">
+                                                                                {{ perf.athlete.firstName }} {{ perf.athlete.lastName }}
+                                                                            </span>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                                                                        <span class="timer fw-mono text-white">{{ perf.totalTimeMillis | stopwatch }}</span>
+                                                                        @if (perf.laps.length > 1) {
+                                                                            <button type="button"
+                                                                                    (click)="togglePerfLaps(perf.id)"
+                                                                                    class="btn btn-sm btn-outline-secondary border-0 px-2 py-0 text-light"
+                                                                                    style="font-size: 1.1rem; line-height: 1;"
+                                                                                    [attr.aria-label]="isPerfExpanded(perf.id) ? 'Hide laps' : 'Show laps'">
+                                                                                {{ isPerfExpanded(perf.id) ? '▲' : '▼' }}
+                                                                            </button>
+                                                                        }
+                                                                    </div>
+                                                                </div>
+
+                                                                @if (isPerfExpanded(perf.id) && perf.laps.length > 1) {
+                                                                    <ul class="list-group list-group-flush mt-2 rounded border border-secondary border-opacity-50">
+                                                                        @for (lap of perf.laps; track $index) {
+                                                                            <li class="list-group-item bg-dark text-light border-secondary border-opacity-25 d-flex justify-content-between align-items-center py-1 px-2 small">
+                                                                                <span class="text-secondary fw-bold">LAP {{ $index + 1 }}</span>
+                                                                                <span class="timer fw-mono">
+                                                                                    {{ lap | stopwatch }}
+                                                                                    <span class="text-white-50 ms-1">({{ getCumulativeLapTime(perf.laps, $index) | stopwatch }})</span>
+                                                                                </span>
+                                                                            </li>
+                                                                        }
+                                                                    </ul>
+                                                                }
+                                                            </div>
+                                                        }
+                                                    </div>
+                                                </div>
+                                            }
+
+                                            @if (individuals.length > 0) {
+                                                <div class="d-flex flex-column gap-2 mt-2">
+                                                    @for (perf of individuals; track perf.id) {
+                                                        <div class="bg-dark border border-secondary border-opacity-75 rounded p-2">
+                                                            <div class="d-flex justify-content-between align-items-center gap-2">
+                                                                <div class="min-w-0 flex-grow-1">
+                                                                    <div class="fw-bold text-danger text-truncate">
+                                                                        {{ perf.athlete.firstName }} {{ perf.athlete.lastName }}
+                                                                    </div>
+                                                                    <span class="badge rounded-pill border text-center"
+                                                                          [class.bg-secondary]="perf.athlete.team === null"
+                                                                          [style.background-color]="perf.athlete.team ? (perf.athlete.team.color || '#0d6efd') : null"
+                                                                          [style.color]="perf.athlete.team ? getTeamTextColor(perf.athlete.team.color || '#0d6efd') : null">
+                                                                        {{ perf.athlete.team ? perf.athlete.team.name : 'No Team' }}
+                                                                    </span>
+                                                                </div>
+                                                                <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                                                                    <span class="timer fw-mono text-white">{{ perf.totalTimeMillis | stopwatch }}</span>
+                                                                    @if (perf.laps.length > 1) {
+                                                                        <button type="button"
+                                                                                (click)="togglePerfLaps(perf.id)"
+                                                                                class="btn btn-sm btn-outline-secondary border-0 px-2 py-0 text-light"
+                                                                                style="font-size: 1.1rem; line-height: 1;"
+                                                                                [attr.aria-label]="isPerfExpanded(perf.id) ? 'Hide laps' : 'Show laps'">
+                                                                            {{ isPerfExpanded(perf.id) ? '▲' : '▼' }}
+                                                                        </button>
+                                                                    }
+                                                                </div>
+                                                            </div>
+
+                                                            @if (isPerfExpanded(perf.id) && perf.laps.length > 1) {
+                                                                <ul class="list-group list-group-flush mt-2 rounded border border-secondary border-opacity-50">
+                                                                    @for (lap of perf.laps; track $index) {
+                                                                        <li class="list-group-item bg-dark text-light border-secondary border-opacity-25 d-flex justify-content-between align-items-center py-1 px-2 small">
+                                                                            <span class="text-secondary fw-bold">LAP {{ $index + 1 }}</span>
+                                                                            <span class="timer fw-mono">
+                                                                                {{ lap | stopwatch }}
+                                                                                <span class="text-white-50 ms-1">({{ getCumulativeLapTime(perf.laps, $index) | stopwatch }})</span>
+                                                                            </span>
+                                                                        </li>
+                                                                    }
+                                                                </ul>
+                                                            }
+                                                        </div>
+                                                    }
+                                                </div>
+                                            }
+
+                                            <div class="d-flex flex-wrap justify-content-end gap-2 mt-3">
+                                                <button type="button"
+                                                        (click)="onCopyRaceResults(race, $event)"
+                                                        class="btn btn-sm btn-outline-secondary text-light">
+                                                    Copy
+                                                </button>
+                                                <button type="button"
+                                                        (click)="onExportRaceCsv(race, $event)"
+                                                        class="btn btn-sm btn-outline-info">
+                                                    Export CSV
+                                                </button>
+                                                <button type="button"
+                                                        (click)="openEditRaceModal(race, $event)"
+                                                        class="btn btn-sm btn-outline-warning">
+                                                    Edit Race
+                                                </button>
+                                                <button type="button"
+                                                        (click)="onDeleteRace(race, $event)"
+                                                        class="btn btn-sm btn-outline-danger">
+                                                    Delete Race
+                                                </button>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            } @empty {
+                                <div class="alert alert-secondary bg-dark text-light border-secondary text-center mt-2">
+                                    No races match your current filter.
+                                </div>
+                            }
+                        </div>
+                    } @else {
+                        <h6 class="mt-2 text-light">No saved races yet! Save a race from the Timer page to see it here.</h6>
+                    }
+                }
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@if (isAddModalOpen) {
+    <div class="results-modal-backdrop p-2 p-md-4" (click)="closeAddRaceModal()">
+        <div class="card bg-dark text-white border-secondary shadow-lg results-modal-card mx-auto"
+             (click)="$event.stopPropagation()">
+            <div class="card-header border-secondary d-flex justify-content-between align-items-center gap-2 py-2 px-3">
+                <h5 class="mb-0 fw-bold">{{ editingRaceId !== null ? 'Edit Race' : 'Add Race' }}</h5>
+                <div class="d-flex align-items-center gap-2">
+                    @if (draftEntries.length > 0) {
+                        <button type="button"
+                                (click)="toggleEditDraft()"
+                                class="btn btn-sm fw-semibold"
+                                [class.btn-warning]="!isEditingDraft"
+                                [class.btn-info]="isEditingDraft">
+                            {{ isEditingDraft ? 'Preview' : 'Edit' }}
+                        </button>
+                    }
+                    <button type="button"
+                            class="btn-close btn-close-white"
+                            (click)="closeAddRaceModal()"
+                            [disabled]="isSavingRace"
+                            aria-label="Close">
+                    </button>
+                </div>
+            </div>
+
+            <div class="card-body p-3">
+                <div class="row g-2 mb-3">
+                    <div class="col-12 col-sm-7">
+                        <label class="form-label text-secondary fw-bold small mb-1" style="letter-spacing: 0.5px;">
+                            RACE NAME
+                        </label>
+                        <input type="text"
+                               [(ngModel)]="draftRaceName"
+                               name="draftRaceName"
+                               maxlength="100"
+                               placeholder="Enter race name..."
+                               class="form-control bg-dark text-white border-secondary">
+                    </div>
+                    <div class="col-12 col-sm-5">
+                        <label class="form-label text-secondary fw-bold small mb-1" style="letter-spacing: 0.5px;">
+                            DATE &amp; TIME
+                        </label>
+                        <input type="datetime-local"
+                               [(ngModel)]="draftStartTime"
+                               name="draftStartTime"
+                               class="form-control bg-dark text-white border-secondary">
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2 mb-3">
+                    <button type="button"
+                            (click)="onAddDraftIndividual()"
+                            [disabled]="!canAddDraftIndividual"
+                            class="btn btn-sm btn-outline-success flex-fill">
+                        + Add Athlete
+                    </button>
+                    <button type="button"
+                            (click)="onAddDraftRelay()"
+                            [disabled]="!canAddDraftRelay"
+                            class="btn btn-sm btn-outline-info flex-fill">
+                        + Add Relay
+                    </button>
+                </div>
+
+                @if (saveErrorMessage) {
+                    <div class="alert alert-danger py-2 small" role="alert">
+                        {{ saveErrorMessage }}
+                    </div>
+                }
+
+                @if (rosterLoadError) {
+                    <div class="alert alert-warning py-2 small" role="alert">
+                        {{ rosterLoadError }}
+                    </div>
+                }
+
+                @if (draftEntries.length === 0) {
+                    <div class="alert alert-secondary bg-dark text-light border-secondary text-center py-3 mb-0">
+                        Use <strong>+ Add Athlete</strong> or <strong>+ Add Relay</strong> to build this race.
+                    </div>
+                } @else {
+                    @for (group of draftRelayGroups; track group.groupId) {
+                        <div class="mb-3 p-2 rounded border border-2 bg-dark bg-opacity-25"
+                             [style.border-color]="getRelayBorderColor(group.groupId)">
+                            <div class="d-flex justify-content-between align-items-center px-1 pb-2 mb-2 border-bottom border-secondary border-opacity-50 gap-2">
+                                <span class="badge rounded-pill"
+                                      [class]="getRelayBadgeClass(group.groupId)">
+                                    RELAY {{ group.groupId }}
+                                </span>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="timer fw-mono text-white fs-5">{{ group.totalTime | stopwatch }}</span>
+                                    @if (isEditingDraft) {
+                                        <button type="button"
+                                                (click)="onAddLegToDraftRelay(group.groupId)"
+                                                [disabled]="!canAddDraftIndividual"
+                                                class="btn btn-sm btn-outline-info py-0 px-2">
+                                            + Leg
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="d-flex flex-column gap-2">
+                                @for (entry of group.entries; track entry.key) {
+                                    <ng-container *ngTemplateOutlet="draftResultRow; context: { $implicit: entry }"></ng-container>
+                                }
+                            </div>
+                        </div>
+                    }
+
+                    @if (draftIndividualEntries.length > 0) {
+                        <div class="d-flex flex-column gap-2">
+                            @for (entry of draftIndividualEntries; track entry.key) {
+                                <ng-container *ngTemplateOutlet="draftResultRow; context: { $implicit: entry }"></ng-container>
+                            }
+                        </div>
+                    }
+                }
+            </div>
+
+            <div class="card-footer border-secondary d-flex justify-content-end gap-2 py-2 px-3">
+                <button type="button"
+                        (click)="closeAddRaceModal()"
+                        [disabled]="isSavingRace"
+                        class="btn btn-outline-secondary text-light">
+                    Cancel
+                </button>
+                <button type="button"
+                        (click)="onSaveDraftRace()"
+                        [disabled]="isSavingRace || draftEntries.length === 0 || !draftRaceName.trim() || !draftStartTime || hasInvalidDraftTimes"
+                        class="btn btn-success fw-bold px-4">
+                    {{ isSavingRace ? 'Saving...' : (editingRaceId !== null ? 'Save Changes' : 'Save Race') }}
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+<ng-template #draftResultRow let-entry>
+    <div class="bg-dark border border-secondary rounded p-2"
+         [style.border-left]="entry.relayGroupId ? '4px solid ' + getRelayBorderColor(entry.relayGroupId) : null">
+        <div class="d-flex justify-content-between align-items-center gap-2">
+            <div class="flex-grow-1 min-w-0">
+                @if (entry.relayGroupId) {
+                    <span class="badge rounded-pill mb-1"
+                          [class]="getRelayBadgeClass(entry.relayGroupId)">
+                        #{{ entry.relayLeg }}/{{ entry.relayTotalLegs }}
+                    </span>
+                }
+
+                @if (isEditingDraft) {
+                    <select [ngModel]="entry.athleteId"
+                            (ngModelChange)="onSwapDraftAthlete(entry, $event)"
+                            class="form-select form-select-sm bg-dark text-white border-secondary mt-1">
+                        @for (option of getAvailableAthletesForSwap(entry); track option.id) {
+                            <option [ngValue]="option.id">
+                                {{ option.firstName }} {{ option.lastName }}@if (option.team) { ({{ option.team.name }})}
+                            </option>
+                        }
+                    </select>
+                } @else {
+                    <div class="fw-bold text-danger text-truncate fs-6">
+                        {{ entry.firstName }} {{ entry.lastName }}
+                    </div>
+                }
+            </div>
+
+            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                @if (isEditingDraft && entry.laps.length === 1) {
+                    <input type="text"
+                           [ngModel]="entry.lapInputs[0]"
+                           (ngModelChange)="onDraftLapInputChanged(entry, 0, $event)"
+                           [class.is-invalid]="entry.invalidLaps[0]"
+                           placeholder="mm:ss.cc"
+                           class="form-control form-control-sm bg-dark text-white border-secondary timer fw-mono text-end"
+                           style="width: 6.5rem;">
+                } @else {
+                    <span class="timer fw-mono text-white fs-5">{{ entry.totalTimeMillis | stopwatch }}</span>
+                }
+
+                @if (!isEditingDraft && entry.laps.length > 1) {
+                    <button type="button"
+                            (click)="toggleDraftLaps(entry)"
+                            [attr.aria-label]="entry.lapsShowing ? 'Hide laps' : 'Show laps'"
+                            class="btn btn-sm btn-outline-secondary px-2 py-0 border-0 text-light"
+                            style="font-size: 1.25rem; line-height: 1; min-width: 2rem;">
+                        {{ entry.lapsShowing ? '▲' : '▼' }}
+                    </button>
+                }
+
+                @if (isEditingDraft) {
+                    <button type="button"
+                            (click)="removeDraftEntry(entry)"
+                            class="btn btn-sm btn-outline-danger text-nowrap">
+                        Remove
+                    </button>
+                }
+            </div>
+        </div>
+
+        @if (isEditingDraft) {
+            @if (entry.laps.length > 1) {
+                <ul class="list-group list-group-flush mt-2 rounded border border-secondary border-opacity-50">
+                    @for (lap of entry.laps; track $index) {
+                        <li class="list-group-item bg-dark text-light border-secondary border-opacity-25 d-flex justify-content-between align-items-center gap-2 py-1 px-2">
+                            <span class="text-secondary fw-bold small">LAP {{ $index + 1 }}</span>
+                            <div class="d-flex align-items-center gap-2">
+                                <input type="text"
+                                       [ngModel]="entry.lapInputs[$index]"
+                                       (ngModelChange)="onDraftLapInputChanged(entry, $index, $event)"
+                                       [class.is-invalid]="entry.invalidLaps[$index]"
+                                       placeholder="mm:ss.cc"
+                                       class="form-control form-control-sm bg-dark text-white border-secondary timer fw-mono text-end"
+                                       style="width: 6.5rem;">
+                                <span class="text-white-50 small timer fw-mono text-nowrap">
+                                    ({{ getCumulativeLapTime(entry.laps, $index) | stopwatch }})
+                                </span>
+                                <button type="button"
+                                        (click)="onRemoveLapFromDraft(entry, $index)"
+                                        class="btn btn-sm btn-outline-danger py-0 px-2"
+                                        [attr.aria-label]="'Remove Lap ' + ($index + 1)">
+                                    ×
+                                </button>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+            <div class="mt-2 d-flex justify-content-end">
+                <button type="button"
+                        (click)="onAddLapToDraft(entry)"
+                        class="btn btn-sm btn-outline-warning py-0 px-2">
+                    + Add Lap
+                </button>
+            </div>
+        } @else if (entry.lapsShowing && entry.laps.length > 1) {
+            <ul class="list-group list-group-flush mt-2 rounded border border-secondary border-opacity-50">
+                @for (lap of entry.laps; track $index) {
+                    <li class="list-group-item bg-dark text-light border-secondary border-opacity-25 d-flex justify-content-between align-items-center py-1 px-2">
+                        <span class="text-secondary fw-bold small">LAP {{ $index + 1 }}</span>
+                        <span class="timer fw-mono">
+                            {{ lap | stopwatch }}
+                            <span class="text-white-50 small ms-1">({{ getCumulativeLapTime(entry.laps, $index) | stopwatch }})</span>
+                        </span>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+</ng-template>

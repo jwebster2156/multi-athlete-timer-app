@@ -1,0 +1,60 @@
+.team-color-swatch {
+    position: relative;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.5);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+    overflow: hidden;
+    flex-shrink: 0;
+    transition: transform 0.1s ease, border-color 0.15s ease;
+}
+
+.team-color-swatch:hover {
+    border-color: #ffffff;
+    transform: scale(1.06);
+}
+
+.team-color-swatch input[type="color"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+    border: none;
+    padding: 0;
+}
+
+.history-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.78);
+    z-index: 1050;
+    overflow-y: auto;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+}
+
+.history-modal-card {
+    width: 100%;
+    max-width: 560px;
+    margin-top: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.timer {
+    font-variant-numeric: tabular-nums;
+}
+
+.btn-outline-secondary:hover {
+    background-color: transparent !important;
+    color: inherit !important;
+}
+
+.btn:focus, .btn:active:focus {
+    box-shadow: none !important;
+    outline: none !important;
+}

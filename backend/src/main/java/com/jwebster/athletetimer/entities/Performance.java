@@ -31,13 +31,33 @@ public class Performance {
     private Long totalTimeMillis;
 
     @ElementCollection
+    @OrderColumn(name = "lap_index")
     private List<Long> laps = new ArrayList<>();
 
+    private Integer relayGroupId;
+    private Integer relayLeg;
+    private Integer relayTotalLegs;
+
     public Performance(Athlete athlete, Race race, Long totalTimeMillis, List<Long> laps) {
+        this(athlete, race, totalTimeMillis, laps, null, null, null);
+    }
+
+    public Performance(
+            Athlete athlete,
+            Race race,
+            Long totalTimeMillis,
+            List<Long> laps,
+            Integer relayGroupId,
+            Integer relayLeg,
+            Integer relayTotalLegs
+    ) {
         this.athlete = athlete;
         this.race = race;
         this.totalTimeMillis = totalTimeMillis;
         this.laps = (laps != null) ? laps : new ArrayList<>();
+        this.relayGroupId = relayGroupId;
+        this.relayLeg = relayLeg;
+        this.relayTotalLegs = relayTotalLegs;
     }
 
     @Override

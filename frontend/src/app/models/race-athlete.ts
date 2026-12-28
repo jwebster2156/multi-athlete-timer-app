@@ -11,6 +11,11 @@ export interface RaceAthlete extends Athlete {
     laps: number[];
     lapsShowing: boolean;
 
+    relayGroupId?: number;
+    relayLeg?: number;
+    relayTotalLegs?: number;
+    handedOff?: boolean;
+
     startTimestamp?: number;
     lapStartTimestamp?: number;
 }

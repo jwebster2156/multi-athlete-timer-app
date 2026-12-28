@@ -1,39 +1,166 @@
-<div class="container setup-content mt-4 mb-5">
+<div class="container setup-content mt-2 mt-md-3 mb-4">
     <div class="row justify-content-center">
         <div class="col-lg-auto col-md-auto">
 
-            <div class="d-flex gap-5 justify-content-between align-items-end">
-                <h2 class="display-5 fw-bold">Race Setup</h2>
+            <div class="d-flex gap-3 justify-content-between align-items-center mb-2">
+                <h2 class="display-5 fw-bold mb-0">Race Setup</h2>
+                <div class="d-flex flex-column gap-1" style="min-width: 120px;">
+                    @if (!isBuildingRelay && selectableAthletes.length > 1) {
+                        <button (click)="startRelayBuilder()" class="btn btn-sm btn-outline-info w-100">+ Add Relay</button>
+                    }
+                    <button (click)="onResetRace()"
+                            [disabled]="!hasActiveRace && selectedCount === 0"
+                            class="btn btn-sm btn-outline-danger w-100">Reset Race</button>
+                </div>
             </div>
 
             <div style="width: 550px; max-width: 100%;">
                 @if (!isLoading) {
-                    @if (selectableAthletes.length > 0) {
-                        <h5>Select athletes to time:</h5>
+                    @if (errorMessage) {
+                        <div class="alert alert-danger mt-2" role="alert">
+                            {{ errorMessage }}
+                        </div>
+                    } @else if (selectableAthletes.length > 0) {
+                        @if (relayTeams.length > 0) {
+                            <div class="d-flex flex-wrap gap-2 mb-3">
+                                @for (team of relayTeams; track team.id) {
+                                    <span class="badge rounded-pill d-inline-flex align-items-center gap-2 py-2 px-3 fs-6"
+                                          [class]="getRelayBadgeClass(team.id)">
+                                        Relay {{ team.id }} ({{ team.athleteIds.length }})
+                                        <button type="button"
+                                                (click)="removeRelay(team.id)"
+                                                class="btn-close btn-sm"
+                                                style="filter: brightness(0.3);"
+                                                [attr.aria-label]="'Remove Relay ' + team.id">
+                                        </button>
+                                    </span>
+                                }
+                            </div>
+                        }
+
+                        @if (isBuildingRelay) {
+                            <div class="alert alert-info bg-dark text-light border-info mb-3">
+                                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                    <div>
+                                        <strong class="text-info">Building Relay {{ nextRelayId }}</strong>
+                                        <div class="small text-white-50">Tap athletes in leg order (#1, #2, …). Select at least 2.</div>
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        <button type="button"
+                                                (click)="saveRelay()"
+                                                [disabled]="draftRelayAthleteIds.length < 2"
+                                                class="btn btn-sm btn-info fw-bold">
+                                            Save Relay ({{ draftRelayAthleteIds.length }})
+                                        </button>
+                                        <button type="button"
+                                                (click)="cancelRelayBuilder()"
+                                                class="btn btn-sm btn-outline-secondary text-light">
+                                            Cancel
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+
+                        <div class="d-flex gap-2 mb-2">
+                            <select [(ngModel)]="teamFilter"
+                                    name="setupTeamFilter"
+                                    aria-label="Filter by team"
+                                    class="form-select form-select-sm bg-dark text-light border-secondary"
+                                    style="max-width: 45%;">
+                                <option value="ALL">All Teams</option>
+                                <option value="NO_TEAM">No Team</option>
+                                @for (team of availableTeams; track team.id) {
+                                    <option [value]="team.id">{{ team.name }}</option>
+                                }
+                            </select>
+                            <button type="button"
+                                    (click)="toggleSortPanel()"
+                                    class="btn btn-sm btn-outline-secondary text-light border-secondary flex-grow-1 text-truncate text-start d-flex justify-content-between align-items-center gap-1">
+                                <span class="text-truncate">Sort: {{ sortSummary }}</span>
+                                <span style="font-size: 0.7rem;">{{ isSortPanelOpen ? '▲' : '▼' }}</span>
+                            </button>
+                        </div>
+
+                        @if (isSortPanelOpen) {
+                            <app-sort-panel
+                                [sortRules]="sortRules"
+                                [allFields]="allSortFields"
+                                (sortRulesChange)="onSortRulesChange($event)">
+                            </app-sort-panel>
+                        }
+
                         <div class="list-group shadow-sm">
-                            @for (athlete of selectableAthletes; track athlete.id) {
-                                <div class="list-group-item p-3">
+                            @for (athlete of filteredSelectableAthletes; track athlete.id) {
+                                @let assignedRelay = getAssignedRelay(athlete.id!);
+                                @let draftLeg = getDraftLeg(athlete.id!);
+                                <div class="list-group-item p-3"
+                                     [style.cursor]="!assignedRelay ? 'pointer' : 'default'"
+                                     (click)="assignedRelay ? null : (isBuildingRelay ? toggleDraftRelayAthlete(athlete.id!) : toggleIndividualAthlete(athlete))">
                                     <div class="row align-items-center">
                                         
                                         <div class="col-7">
                                             <h5 class="mb-1 fw-bold text-light text-wrap">
                                                 {{ athlete.firstName }} {{ athlete.lastName }}
                                             </h5>
-                                            <span class="badge rounded-pill border shadow-sm"
-                                                [class.bg-primary]="athlete.gender === 'MALE'"
-                                                [class.bg-danger]="athlete.gender === 'FEMALE'">
-                                                {{ athlete.gender | titlecase }}
-                                            </span>
+                                            <div class="d-flex align-items-center gap-1">
+                                                <span class="badge rounded-pill border shadow-sm text-center text-truncate"
+                                                    [class.bg-secondary]="athlete.team === null"
+                                                    [style.background-color]="athlete.team ? (athlete.team.color || '#0d6efd') : null"
+                                                    [style.color]="athlete.team ? getTeamTextColor(athlete.team.color || '#0d6efd') : null"
+                                                    style="min-width: 4.5rem;">
+                                                    {{ athlete.team ? athlete.team.name : 'No Team' }}
+                                                </span>
+                                                @if (getAthleteStatus(athlete.id!) === 'running') {
+                                                    <span class="badge rounded-pill bg-warning text-dark shadow-sm flex-shrink-0">Racing</span>
+                                                } @else if (getAthleteStatus(athlete.id!) === 'paused') {
+                                                    <span class="badge rounded-pill bg-danger shadow-sm flex-shrink-0">Stopped</span>
+                                                }
+                                            </div>
                                         </div>
 
                                         <div class="col-5 d-flex justify-content-end">
-                                            <div class="form-check form-switch">
-                                                <input class="form-check-input" type="checkbox"
-                                                    [(ngModel)]="athlete.isSelected"
-                                                    (change)="updateSelectedCount()"
-                                                    style="transform: scale(1.5); cursor: pointer;">
-                                            </div>
-
+                                            @if (isBuildingRelay) {
+                                                @if (assignedRelay) {
+                                                    <span class="badge rounded-pill px-3 py-2 shadow-sm"
+                                                          [class]="getRelayBadgeClass(assignedRelay.groupId)">
+                                                        Relay {{ assignedRelay.groupId }} · #{{ assignedRelay.leg }}
+                                                    </span>
+                                                } @else if (draftLeg !== null) {
+                                                    <span class="badge rounded-pill fs-6 px-3 py-2"
+                                                          [class]="getRelayBadgeClass(nextRelayId)">
+                                                        #{{ draftLeg }}
+                                                    </span>
+                                                } @else if (athlete.isSelected) {
+                                                    <span class="badge rounded-pill bg-success px-3 py-2 text-center"
+                                                          style="min-width: 6.25rem;">
+                                                        ✓ Added
+                                                    </span>
+                                                } @else {
+                                                    <span class="badge rounded-pill bg-secondary bg-opacity-25 text-white-50 px-3 py-2 text-center"
+                                                          style="min-width: 6.25rem;">
+                                                        Tap to add
+                                                    </span>
+                                                }
+                                            } @else if (assignedRelay) {
+                                                <span class="badge rounded-pill px-3 py-2 shadow-sm text-center"
+                                                      [class]="getRelayBadgeClass(assignedRelay.groupId)"
+                                                      style="min-width: 6.25rem;">
+                                                    Relay {{ assignedRelay.groupId }} · #{{ assignedRelay.leg }}
+                                                </span>
+                                            } @else {
+                                                @if (athlete.isSelected) {
+                                                    <span class="badge rounded-pill bg-success px-3 py-2 text-center"
+                                                          style="min-width: 6.25rem;">
+                                                        ✓ Added
+                                                    </span>
+                                                } @else {
+                                                    <span class="badge rounded-pill bg-secondary bg-opacity-25 text-white-50 px-3 py-2 text-center"
+                                                          style="min-width: 6.25rem;">
+                                                        Tap to add
+                                                    </span>
+                                                }
+                                            }
                                         </div>
 
                                     </div>
@@ -49,31 +176,6 @@
                 }
             </div>     
         </div>
-    </div>
-</div>
-
-<div class="fixed-bottom bg-dark border-top border-secondary p-3 shadow-lg">
-    <div class="container d-flex justify-content-between align-items-center" style="max-width: 550px;">
-        
-        <span class="text-light fw-bold" style="font-size: larger;">
-            {{ selectedCount }} 
-            @if (selectedCount === 1) {
-                Athlete Selected
-            }
-            @else {
-                Athletes Selected
-            }
-        </span>
-
-        <button 
-                (click)="onConfirmSelection()"
-                [disabled]="selectedCount === 0"
-                class="btn rounded-pill px-4 py-2 fw-bold shadow-sm"
-                [class.btn-secondary]="selectedCount === 0"
-                [class.btn-success]="selectedCount > 0">
-            CONFIRM SELECTION <i class="bi bi-play-fill ms-1"></i>
-        </button>
-        
     </div>
 </div>
 

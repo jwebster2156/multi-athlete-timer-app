@@ -2,6 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Athlete } from '../models/athlete';
+import { AthletePerformance } from '../models/athlete-performance';
+import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root',
@@ -9,7 +11,7 @@ import { Athlete } from '../models/athlete';
 export class AthleteService {
 
   // AthleteController URL
-  private apiUrl: string = 'http://192.168.1.211:8080/api/athletes';
+  private apiUrl: string = `${environment.apiBaseUrl}/athletes`;
 
   // Inject HTTP client
   constructor(private http: HttpClient) {}
@@ -34,6 +36,10 @@ export class AthleteService {
 
   updateAthleteById(id: number, athlete: Athlete): Observable<Athlete> {
     return this.http.put<Athlete>(`${this.apiUrl}/${id}`, athlete);
+  }
+
+  getAthletePerformances(id: number): Observable<AthletePerformance[]> {
+    return this.http.get<AthletePerformance[]>(`${this.apiUrl}/${id}/performances`);
   }
 
 }

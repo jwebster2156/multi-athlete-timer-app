@@ -1,19 +1,113 @@
-<div class="container mt-4 mb-4">
+<div class="container mt-2 mt-md-3 mb-4">
     <div class="row justify-content-center">
         <div class="col-lg-auto col-md-auto">
 
-            <div class="d-flex gap-5 justify-content-between align-items-end">
-                <h2 class="display-5 fw-bold">Athlete Roster</h2>
-                @if (!isAddFormVisible) {
-                    <button (click)="toggleAddForm()" class="btn btn-success mb-3">+ New Athlete</button>
-                }
+            <div class="d-flex gap-3 justify-content-between align-items-center mb-2">
+                <h2 class="display-5 fw-bold mb-0">Athlete Roster</h2>
+                <div class="d-flex flex-column gap-1" style="min-width: 120px;">
+                    @if (!isAddFormVisible) {
+                        <button (click)="toggleAddForm()" class="btn btn-sm btn-outline-success w-100">+ New Athlete</button>
+                    }
+                    <button (click)="toggleTeamPanel()" class="btn btn-sm btn-outline-info w-100">
+                        {{ isTeamPanelVisible ? 'Hide Teams' : 'Manage Teams' }}
+                    </button>
+                </div>
             </div>
 
             <div style="width: 550px; max-width: 100%;">
 
+                @if (isTeamPanelVisible) {
+                    <div class="card p-3 mb-3 shadow-sm border-info">
+                        <h6 class="fw-bold text-info mb-2">Manage Teams</h6>
+
+                        @if (editingTeamId !== null) {
+                            <label class="form-label small text-white-50 mb-1">Rename team</label>
+                            <form (ngSubmit)="onSaveTeam()" class="d-flex gap-2 align-items-center">
+                                <label class="team-color-swatch"
+                                       [style.background-color]="teamColorInput"
+                                       title="Choose team color">
+                                    <input type="color"
+                                           [(ngModel)]="teamColorInput"
+                                           name="renameTeamColor"
+                                           aria-label="Team color">
+                                </label>
+                                <input type="text"
+                                       [(ngModel)]="teamNameInput"
+                                       name="renameTeamInput"
+                                       placeholder="Team name"
+                                       maxlength="50"
+                                       class="form-control form-control-sm">
+                                <button type="submit"
+                                        [disabled]="!teamNameInput.trim()"
+                                        class="btn btn-sm btn-warning fw-bold text-nowrap">
+                                    Save
+                                </button>
+                                <button type="button"
+                                        (click)="onCancelTeamEdit()"
+                                        class="btn btn-sm btn-outline-secondary text-light text-nowrap">
+                                    Cancel
+                                </button>
+                            </form>
+                        } @else {
+                            <div class="d-flex gap-2">
+                                <select [(ngModel)]="selectedTeamId"
+                                        name="selectedTeam"
+                                        class="form-select form-select-sm">
+                                    <option value="">Select a team...</option>
+                                    @for (team of teams; track team.id) {
+                                        <option [value]="team.id">{{ team.name }}</option>
+                                    }
+                                </select>
+                                @if (selectedTeam) {
+                                    <button type="button"
+                                            (click)="onEditSelectedTeam()"
+                                            class="btn btn-sm btn-warning text-nowrap">
+                                        Edit
+                                    </button>
+                                    <button type="button"
+                                            (click)="onDeleteSelectedTeam()"
+                                            class="btn btn-sm btn-danger text-nowrap">
+                                        Delete
+                                    </button>
+                                }
+                            </div>
+
+                            <hr class="border-secondary my-2">
+
+                            <label class="form-label small text-white-50 mb-1">Create new team</label>
+                            <form (ngSubmit)="onSaveTeam()" class="d-flex gap-2 align-items-center">
+                                <label class="team-color-swatch"
+                                       [style.background-color]="teamColorInput"
+                                       title="Choose team color">
+                                    <input type="color"
+                                           [(ngModel)]="teamColorInput"
+                                           name="newTeamColor"
+                                           aria-label="Team color">
+                                </label>
+                                <input type="text"
+                                       [(ngModel)]="teamNameInput"
+                                       name="newTeamInput"
+                                       placeholder="New team name"
+                                       maxlength="50"
+                                       class="form-control form-control-sm">
+                                <button type="submit"
+                                        [disabled]="!teamNameInput.trim()"
+                                        class="btn btn-sm btn-info fw-bold text-nowrap px-3">
+                                    + Add
+                                </button>
+                            </form>
+                        }
+
+                        @if (teamErrorMessage) {
+                            <div class="text-danger small mt-2">{{ teamErrorMessage }}</div>
+                        }
+                    </div>
+                }
+
                 @if (isAddFormVisible) {
                     <app-athlete-form
                         [athleteToEdit]="selectedAthlete"
+                        [teams]="teams"
                         (athleteSaved)="handleAthleteSaved()"
                         (athleteCancelled)="handleAthleteCancelled()">
                     </app-athlete-form>
@@ -21,9 +115,41 @@
 
                 @if (!isLoading) {
 
-                    @if (athletes.length > 0) {
+                    @if (errorMessage) {
+                        <div class="alert alert-danger mt-2" role="alert">
+                            {{ errorMessage }}
+                        </div>
+                    } @else if (athletes.length > 0) {
+                        <div class="d-flex gap-2 mb-2">
+                            <select [(ngModel)]="teamFilter"
+                                    name="rosterTeamFilter"
+                                    aria-label="Filter by team"
+                                    class="form-select form-select-sm bg-dark text-light border-secondary"
+                                    style="max-width: 45%;">
+                                <option value="ALL">All Teams</option>
+                                <option value="NO_TEAM">No Team</option>
+                                @for (team of teams; track team.id) {
+                                    <option [value]="team.id">{{ team.name }}</option>
+                                }
+                            </select>
+                            <button type="button"
+                                    (click)="toggleSortPanel()"
+                                    class="btn btn-sm btn-outline-secondary text-light border-secondary flex-grow-1 text-truncate text-start d-flex justify-content-between align-items-center gap-1">
+                                <span class="text-truncate">Sort: {{ sortSummary }}</span>
+                                <span style="font-size: 0.7rem;">{{ isSortPanelOpen ? '▲' : '▼' }}</span>
+                            </button>
+                        </div>
+
+                        @if (isSortPanelOpen) {
+                            <app-sort-panel
+                                [sortRules]="sortRules"
+                                [allFields]="allSortFields"
+                                (sortRulesChange)="onSortRulesChange($event)">
+                            </app-sort-panel>
+                        }
+
                         <div class="list-group shadow-sm">
-                            @for (athlete of athletes; track athlete.id) {
+                            @for (athlete of filteredAthletes; track athlete.id) {
                                 <div class="list-group-item p-3">
                                     <div class="row align-items-center">
 
@@ -31,22 +157,30 @@
                                             <h5 class="mb-1 fw-bold text-light text-wrap">
                                                 {{ athlete.firstName }} {{ athlete.lastName }}
                                             </h5>
-                                            <span class="badge rounded-pill border shadow-sm"
-                                                [class.bg-primary]="athlete.gender === 'MALE'"
-                                                [class.bg-danger]="athlete.gender === 'FEMALE'">
-                                                {{ athlete.gender | titlecase }}
+                                            <span class="badge rounded-pill border shadow-sm text-center text-truncate d-inline-block align-middle"
+                                                [class.bg-secondary]="athlete.team === null"
+                                                [style.background-color]="athlete.team ? (athlete.team.color || '#0d6efd') : null"
+                                                [style.color]="athlete.team ? getTeamTextColor(athlete.team.color || '#0d6efd') : null"
+                                                style="min-width: 4.5rem; max-width: 69%;">
+                                                {{ athlete.team ? athlete.team.name : 'No Team' }}
                                             </span>
                                         </div>
 
-                                        <div class="col-5 d-flex gap-1 justify-content-end">
-                                            <button (click)="onEditPressed(athlete)"
-                                                    class="btn btn-primary px-3 flex-fill flex-md-grow-0 shadow-sm px-md-4">
-                                                Edit
+                                        <div class="col-5 d-flex flex-column gap-1">
+                                            <button (click)="onHistoryPressed(athlete)"
+                                                    class="btn btn-sm btn-outline-info w-100 shadow-sm">
+                                                History
                                             </button>
-                                            <button (click)="onDeletePressed(athlete.id!)"
-                                                    class="btn btn-danger flex-fill flex-md-grow-0 shadow-sm px-md-4">
-                                                Delete
-                                            </button>
+                                            <div class="d-flex gap-1">
+                                                <button (click)="onEditPressed(athlete)"
+                                                        class="btn btn-sm btn-warning flex-fill shadow-sm">
+                                                    Edit
+                                                </button>
+                                                <button (click)="onDeletePressed(athlete.id!)"
+                                                        class="btn btn-sm btn-danger flex-fill shadow-sm">
+                                                    Delete
+                                                </button>
+                                            </div>
                                         </div>
 
                                     </div>
@@ -66,3 +200,156 @@
     </div>
 </div>
 
+@if (historyAthlete) {
+    <div class="history-modal-backdrop p-2 p-md-4" (click)="closeHistoryModal()">
+        <div class="card bg-dark text-white border-secondary shadow-lg history-modal-card mx-auto"
+             (click)="$event.stopPropagation()">
+            <div class="card-header border-secondary d-flex justify-content-between align-items-center gap-2 py-2 px-3">
+                <div class="min-w-0">
+                    <h5 class="mb-0 fw-bold text-truncate">
+                        {{ historyAthlete.firstName }} {{ historyAthlete.lastName }}
+                    </h5>
+                    <div class="small text-white-50">Race History</div>
+                </div>
+                <button type="button"
+                        class="btn-close btn-close-white flex-shrink-0"
+                        (click)="closeHistoryModal()"
+                        aria-label="Close">
+                </button>
+            </div>
+
+            <div class="card-body p-3">
+                @if (isLoadingHistory) {
+                    <div class="text-center text-white-50 py-3">Loading history...</div>
+                } @else if (historyError) {
+                    <div class="alert alert-danger py-2 small mb-0" role="alert">
+                        {{ historyError }}
+                    </div>
+                } @else if (athleteHistory.length === 0) {
+                    <div class="alert alert-secondary bg-dark text-light border-secondary text-center py-3 mb-0">
+                        No saved races for this athlete yet.
+                    </div>
+                } @else {
+                    <div class="d-flex flex-column gap-2">
+                        @for (entry of athleteHistory; track entry.performanceId) {
+                            <div class="bg-dark border border-secondary rounded p-2"
+                                 [style.border-left]="entry.relayGroupId ? '4px solid ' + getRelayBorderColor(entry.relayGroupId) : null">
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <div class="min-w-0 flex-grow-1">
+                                        <div class="fw-bold text-light text-truncate">{{ entry.raceName }}</div>
+                                        <div class="d-flex flex-wrap align-items-center gap-1 small text-white-50 mt-1">
+                                            <span>{{ entry.startTime | date:'MMM d, y · h:mm a' }}</span>
+                                            @if (entry.relayGroupId) {
+                                                <span class="badge rounded-pill"
+                                                      [class]="getRelayBadgeClass(entry.relayGroupId)">
+                                                    RELAY {{ entry.relayGroupId }} · #{{ entry.relayLeg }}/{{ entry.relayTotalLegs }}
+                                                </span>
+                                            }
+                                        </div>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                                        <span class="timer fw-mono text-white fs-5">{{ entry.totalTimeMillis | stopwatch }}</span>
+                                        @if (entry.laps.length > 1) {
+                                            <button type="button"
+                                                    (click)="toggleHistoryLaps(entry.performanceId)"
+                                                    class="btn btn-sm btn-outline-secondary border-0 px-2 py-0 text-light"
+                                                    style="font-size: 1.1rem; line-height: 1;"
+                                                    [attr.aria-label]="expandedHistoryLapIds.has(entry.performanceId) ? 'Hide laps' : 'Show laps'">
+                                                {{ expandedHistoryLapIds.has(entry.performanceId) ? '▲' : '▼' }}
+                                            </button>
+                                        }
+                                    </div>
+                                </div>
+
+                                @if (expandedHistoryLapIds.has(entry.performanceId) && entry.laps.length > 1) {
+                                    <ul class="list-group list-group-flush mt-2 rounded border border-secondary border-opacity-50">
+                                        @for (lap of entry.laps; track $index) {
+                                            <li class="list-group-item bg-dark text-light border-secondary border-opacity-25 d-flex justify-content-between align-items-center py-1 px-2 small">
+                                                <span class="text-secondary fw-bold">LAP {{ $index + 1 }}</span>
+                                                <span class="timer fw-mono">
+                                                    {{ lap | stopwatch }}
+                                                    <span class="text-white-50 ms-1">({{ getCumulativeLapTime(entry.laps, $index) | stopwatch }})</span>
+                                                </span>
+                                            </li>
+                                        }
+                                    </ul>
+                                }
+
+                                @if (entry.relayGroupId && entry.relayLegs.length > 0) {
+                                    <div class="mt-2 pt-2 border-top border-secondary border-opacity-50">
+                                        <button type="button"
+                                                (click)="toggleHistoryRelay(entry.performanceId)"
+                                                class="btn btn-sm btn-outline-secondary w-100 d-flex justify-content-between align-items-center text-light py-1 px-2">
+                                            <span class="small fw-semibold">
+                                                Full Relay ({{ entry.relayLegs.length }}) ·
+                                                <span class="timer fw-mono">{{ getRelayTotalTime(entry.relayLegs) | stopwatch }}</span>
+                                            </span>
+                                            <span style="font-size: 0.75rem;">{{ expandedHistoryRelayIds.has(entry.performanceId) ? '▲' : '▼' }}</span>
+                                        </button>
+
+                                        @if (expandedHistoryRelayIds.has(entry.performanceId)) {
+                                            <div class="d-flex flex-column gap-1 mt-2 p-2 rounded border border-2 bg-dark bg-opacity-25"
+                                                 [style.border-color]="getRelayBorderColor(entry.relayGroupId)">
+                                                @for (leg of entry.relayLegs; track leg.id) {
+                                                    <div class="bg-dark rounded px-2 py-1 border"
+                                                         [class.border-info]="leg.athlete.id === historyAthlete.id"
+                                                         [class.border-secondary]="leg.athlete.id !== historyAthlete.id"
+                                                         [class.border-opacity-50]="leg.athlete.id !== historyAthlete.id">
+                                                        <div class="d-flex justify-content-between align-items-center gap-2">
+                                                            <span class="small text-truncate">
+                                                                <span class="text-secondary fw-bold me-1">#{{ leg.relayLeg }}</span>
+                                                                <span [class.fw-bold]="leg.athlete.id === historyAthlete.id"
+                                                                      [class.text-info]="leg.athlete.id === historyAthlete.id"
+                                                                      [class.text-light]="leg.athlete.id !== historyAthlete.id">
+                                                                    {{ leg.athlete.firstName }} {{ leg.athlete.lastName }}
+                                                                </span>
+                                                            </span>
+                                                            <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                                                                <span class="timer fw-mono small text-white">{{ leg.totalTimeMillis | stopwatch }}</span>
+                                                                @if (leg.laps.length > 1) {
+                                                                    <button type="button"
+                                                                            (click)="toggleRelayLegLaps(leg.id)"
+                                                                            class="btn btn-sm btn-outline-secondary border-0 px-1 py-0 text-light"
+                                                                            style="font-size: 0.9rem; line-height: 1;"
+                                                                            [attr.aria-label]="expandedRelayLegLapIds.has(leg.id) ? 'Hide leg laps' : 'Show leg laps'">
+                                                                        {{ expandedRelayLegLapIds.has(leg.id) ? '▲' : '▼' }}
+                                                                    </button>
+                                                                }
+                                                            </div>
+                                                        </div>
+
+                                                        @if (expandedRelayLegLapIds.has(leg.id) && leg.laps.length > 1) {
+                                                            <ul class="list-group list-group-flush mt-1 rounded border border-secondary border-opacity-25">
+                                                                @for (lap of leg.laps; track $index) {
+                                                                    <li class="list-group-item bg-dark text-light border-secondary border-opacity-25 d-flex justify-content-between align-items-center py-0 px-2 small">
+                                                                        <span class="text-secondary fw-bold">LAP {{ $index + 1 }}</span>
+                                                                        <span class="timer fw-mono">
+                                                                            {{ lap | stopwatch }}
+                                                                            <span class="text-white-50 ms-1">({{ getCumulativeLapTime(leg.laps, $index) | stopwatch }})</span>
+                                                                        </span>
+                                                                    </li>
+                                                                }
+                                                            </ul>
+                                                        }
+                                                    </div>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="card-footer border-secondary d-flex justify-content-end py-2 px-3">
+                <button type="button"
+                        (click)="closeHistoryModal()"
+                        class="btn btn-sm btn-outline-secondary text-light px-3">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+}

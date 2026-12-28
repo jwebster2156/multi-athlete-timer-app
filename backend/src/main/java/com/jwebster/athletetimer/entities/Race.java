@@ -23,7 +23,7 @@ public class Race {
     private String raceName = "Untitled Race";
     private LocalDateTime startTime;
 
-    @OneToMany(mappedBy = "race", cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "race", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
     private List<Performance> performances = new ArrayList<>();
 

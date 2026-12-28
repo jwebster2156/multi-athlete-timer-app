@@ -11,13 +11,15 @@
                 <input type="text" [(ngModel)]="newAthlete.lastName" name="lastName" #lastName="ngModel" required
                 class="form-control" [class.is-invalid]="lastName.invalid && lastName.touched" placeholder="Last Name">
             </div>
-            <!-- Gender dropdown (required) -->
+            <!-- Team dropdown (required: pick a team or No Team) -->
             <div class="col-md-12">
-                <select [(ngModel)]="newAthlete.gender" name="gender" #gender="ngModel" required
-                class="form-select" [class.is-invalid]="gender.invalid && gender.touched">
-                    <option value="" disabled selected>Gender</option>
-                    <option value="MALE">Male</option>
-                    <option value="FEMALE">Female</option>
+                <select [(ngModel)]="selectedTeamValue" name="team" #team="ngModel" required
+                class="form-select" [class.is-invalid]="team.invalid && team.touched">
+                    <option value="" disabled selected>Select Team</option>
+                    <option value="NO_TEAM">No Team</option>
+                    @for (t of teams; track t.id) {
+                        <option [value]="t.id">{{ t.name }}</option>
+                    }
                 </select>
             </div>
             <!-- Shows add button if "Add" was selected or update button if "Edit" was selected -->
@@ -26,7 +28,7 @@
                     <button (click)="onAddAthlete()" [disabled]="athleteForm.invalid" class="btn btn-success w-100 px-4">Add</button>
                 }
                 @else {
-                    <button (click)="onUpdateAthlete()" [disabled]="athleteForm.invalid" class="btn btn-primary w-100 px-4">Update</button>
+                    <button (click)="onUpdateAthlete()" [disabled]="athleteForm.invalid" class="btn btn-warning w-100 px-4">Update</button>
                 }
             </div>
             <!-- Cancel button -->
