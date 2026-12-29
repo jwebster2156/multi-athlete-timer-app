@@ -9,6 +9,7 @@ import com.jwebster.athletetimer.repositories.PerformanceRepository;
 import com.jwebster.athletetimer.repositories.RaceRepository;
 import com.jwebster.athletetimer.repositories.TeamRepository;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
@@ -16,6 +17,7 @@ import java.util.List;
 
 
 @Component
+@Profile("!prod")
 public class DataLoader implements CommandLineRunner {
 
     private final AthleteRepository athleteRepository;

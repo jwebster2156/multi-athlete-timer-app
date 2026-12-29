@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, effect, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Athlete } from '../../models/athlete';
@@ -7,6 +7,7 @@ import { AthletePerformance } from '../../models/athlete-performance';
 import { PerformanceRecord } from '../../models/race-record';
 import { AthleteService } from '../../services/athlete-service';
 import { TeamService } from '../../services/team-service';
+import { AuthService } from '../../services/auth-service';
 import { AthleteSortService } from '../../services/athlete-sort-service';
 import { UiFeedbackService } from '../../services/ui-feedback-service';
 import { AthleteForm } from '../athlete-form/athlete-form';
@@ -90,15 +91,33 @@ export class AthleteList implements OnInit {
   constructor(
     private athleteService: AthleteService,
     private teamService: TeamService,
+    public auth: AuthService,
     private athleteSortService: AthleteSortService,
     private feedback: UiFeedbackService,
     private cdr: ChangeDetectorRef
-  ) {}
-
-  ngOnInit(): void {
-    this.loadAthletes();
-    this.loadTeams();
+  ) {
+    effect(() => {
+      const ready = this.auth.isInitialized();
+      const user = this.auth.user();
+      if (!ready) {
+        return;
+      }
+      if (user) {
+        this.loadAthletes();
+        this.loadTeams();
+      } else {
+        this.athletes = [];
+        this.teams = [];
+        this.isLoading = false;
+        this.errorMessage = null;
+        this.isAddFormVisible = false;
+        this.isTeamPanelVisible = false;
+        this.cdr.detectChanges();
+      }
+    });
   }
+
+  ngOnInit(): void {}
 
   get selectedTeam(): Team | null {
     if (!this.selectedTeamId) {

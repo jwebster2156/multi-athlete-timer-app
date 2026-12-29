@@ -1,8 +1,9 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, effect, OnInit } from '@angular/core';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RaceService } from '../../services/race-service';
 import { AthleteService } from '../../services/athlete-service';
+import { AuthService } from '../../services/auth-service';
 import { UiFeedbackService } from '../../services/ui-feedback-service';
 import { Athlete } from '../../models/athlete';
 import { PerformanceRecord, RaceRecord } from '../../models/race-record';
@@ -84,13 +85,30 @@ export class RaceList implements OnInit {
   constructor(
     private raceService: RaceService,
     private athleteService: AthleteService,
+    public auth: AuthService,
     private feedback: UiFeedbackService,
     private cdr: ChangeDetectorRef
-  ) {}
-
-  ngOnInit(): void {
-    this.loadRaces();
+  ) {
+    effect(() => {
+      const ready = this.auth.isInitialized();
+      const user = this.auth.user();
+      if (!ready) {
+        return;
+      }
+      if (user) {
+        this.loadRaces();
+      } else {
+        this.races = [];
+        this.rosterAthletes = [];
+        this.isLoading = false;
+        this.errorMessage = null;
+        this.isAddModalOpen = false;
+        this.cdr.detectChanges();
+      }
+    });
   }
+
+  ngOnInit(): void {}
 
   loadRaces(): void {
     this.isLoading = true;

@@ -3,6 +3,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RaceService } from '../../services/race-service';
 import { AthleteService } from '../../services/athlete-service';
+import { AuthService } from '../../services/auth-service';
 import { UiFeedbackService } from '../../services/ui-feedback-service';
 import { StopwatchPipe } from '../../pipes/stopwatch-pipe';
 import { RaceSetup } from '../race-setup/race-setup';
@@ -52,6 +53,7 @@ export class RaceTimer implements OnInit, OnDestroy {
   constructor(
     private raceService: RaceService,
     private athleteService: AthleteService,
+    public auth: AuthService,
     private feedback: UiFeedbackService,
     private cdr: ChangeDetectorRef
   ) {}
@@ -596,6 +598,10 @@ export class RaceTimer implements OnInit, OnDestroy {
   }
 
   openRosterModal(): void {
+    if (!this.auth.isSignedIn) {
+      this.auth.openAuthModal('Sign in to add athletes and relays from your roster.');
+      return;
+    }
     this.isRosterModalOpen = true;
   }
 
@@ -864,6 +870,11 @@ export class RaceTimer implements OnInit, OnDestroy {
   }
 
   private loadRosterForSwap(): void {
+    if (!this.auth.isSignedIn) {
+      this.rosterAthletes = [];
+      this.rosterLoadError = null;
+      return;
+    }
     this.athleteService.getAthletes().subscribe({
       next: (athletes) => {
         this.rosterAthletes = athletes;
@@ -1082,6 +1093,10 @@ export class RaceTimer implements OnInit, OnDestroy {
   }
 
   onConfirmSaveRace(): void {
+    if (!this.auth.isSignedIn) {
+      this.auth.openAuthModal('Sign in to save races to your account. You can still Copy or Export CSV!');
+      return;
+    }
     const trimmedName = this.raceNameInput.trim();
     if (!trimmedName || this.resultEntries.length === 0 || this.isSavingRace || this.hasInvalidResultTimes) {
       return;

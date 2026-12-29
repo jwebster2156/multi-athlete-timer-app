@@ -21,6 +21,10 @@ public class Athlete {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "owner_id")
+    @JsonIgnore
+    private String ownerId;
+
     @NotBlank(message = "First name field cannot be blank")
     @Size(min = 1, max = 30, message = "First name must be between 1 and 30 characters long")
     private String firstName;

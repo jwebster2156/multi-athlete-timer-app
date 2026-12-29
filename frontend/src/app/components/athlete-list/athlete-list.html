@@ -4,19 +4,36 @@
 
             <div class="d-flex gap-3 justify-content-between align-items-center mb-2">
                 <h2 class="display-5 fw-bold mb-0">Athlete Roster</h2>
-                <div class="d-flex flex-column gap-1" style="min-width: 120px;">
-                    @if (!isAddFormVisible) {
-                        <button (click)="toggleAddForm()" class="btn btn-sm btn-outline-success w-100">+ New Athlete</button>
-                    }
-                    <button (click)="toggleTeamPanel()" class="btn btn-sm btn-outline-info w-100">
-                        {{ isTeamPanelVisible ? 'Hide Teams' : 'Manage Teams' }}
-                    </button>
-                </div>
+                @if (auth.user()) {
+                    <div class="d-flex flex-column gap-1" style="min-width: 120px;">
+                        @if (!isAddFormVisible) {
+                            <button (click)="toggleAddForm()" class="btn btn-sm btn-outline-success w-100">+ New Athlete</button>
+                        }
+                        <button (click)="toggleTeamPanel()" class="btn btn-sm btn-outline-info w-100">
+                            {{ isTeamPanelVisible ? 'Hide Teams' : 'Manage Teams' }}
+                        </button>
+                    </div>
+                }
             </div>
 
             <div style="width: 550px; max-width: 100%;">
+                @if (auth.isInitialized() && !auth.user()) {
+                    <div class="card bg-dark text-white border-secondary text-center p-4 mt-2">
+                        <h5 class="fw-bold mb-2">Sign in to manage your roster</h5>
+                        <p class="text-white-50 small mb-3">
+                            Create a free account to save teams, athletes, and race history — or head to the Timer page to use quick timers without an account.
+                        </p>
+                        <div>
+                            <button type="button"
+                                    (click)="auth.openAuthModal()"
+                                    class="btn btn-success fw-bold px-4">
+                                Sign In / Create Account
+                            </button>
+                        </div>
+                    </div>
+                }
 
-                @if (isTeamPanelVisible) {
+                @if (isTeamPanelVisible && auth.user()) {
                     <div class="card p-3 mb-3 shadow-sm border-info">
                         <h6 class="fw-bold text-info mb-2">Manage Teams</h6>
 
@@ -113,7 +130,7 @@
                     </app-athlete-form>
                 }
 
-                @if (!isLoading) {
+                @if (auth.user() && !isLoading) {
 
                     @if (errorMessage) {
                         <div class="alert alert-danger mt-2" role="alert">

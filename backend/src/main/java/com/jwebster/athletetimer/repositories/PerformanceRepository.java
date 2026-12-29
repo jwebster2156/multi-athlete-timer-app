@@ -6,6 +6,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface PerformanceRepository extends JpaRepository<Performance, Long> {
-    List<Performance> findByAthleteIdOrderByRaceStartTimeDesc(Long athleteId);
-    List<Performance> findByRaceIdAndRelayGroupIdOrderByRelayLegAsc(Long raceId, Integer relayGroupId);
+    List<Performance> findByAthleteIdAndRaceOwnerIdOrderByRaceStartTimeDesc(Long athleteId, String ownerId);
+    List<Performance> findByRaceIdAndRaceOwnerIdAndRelayGroupIdOrderByRelayLegAsc(Long raceId, String ownerId, Integer relayGroupId);
 }

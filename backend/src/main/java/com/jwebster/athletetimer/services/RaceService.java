@@ -33,29 +33,43 @@ public class RaceService {
         this.raceRepository = raceRepository;
     }
 
-    public List<Race> getAllRaces() {
-        return raceRepository.findAllByOrderByStartTimeDesc();
+    private Race initializeRaceGraph(Race race) {
+        for (Performance perf : race.getPerformances()) {
+            perf.getLaps().size();
+            if (perf.getAthlete() != null && perf.getAthlete().getTeam() != null) {
+                perf.getAthlete().getTeam().getName();
+            }
+        }
+        return race;
     }
 
-    public Race getRaceById(Long id) {
-        return raceRepository.findById(id)
+    @Transactional(readOnly = true)
+    public List<Race> getAllRaces(String ownerId) {
+        List<Race> races = raceRepository.findByOwnerIdOrderByStartTimeDesc(ownerId);
+        races.forEach(this::initializeRaceGraph);
+        return races;
+    }
+
+    @Transactional(readOnly = true)
+    public Race getRaceById(Long id, String ownerId) {
+        Race race = raceRepository.findByIdAndOwnerId(id, ownerId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Race with id " + id + " not found."));
+        return initializeRaceGraph(race);
     }
 
     @Transactional
-    public void deleteRaceById(Long id) {
-        if (!raceRepository.existsById(id)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Race with id " + id + " not found.");
-        }
-        raceRepository.deleteById(id);
+    public void deleteRaceById(Long id, String ownerId) {
+        Race race = raceRepository.findByIdAndOwnerId(id, ownerId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Race with id " + id + " not found."));
+        raceRepository.delete(race);
     }
 
-    private Performance buildPerformance(PerformanceSubmissionDTO perfDTO, Race race) {
+    private Performance buildPerformance(PerformanceSubmissionDTO perfDTO, Race race, String ownerId) {
         Performance performance = new Performance();
         performance.setRace(race);
 
         if (perfDTO.getAthleteId() != null) {
-            Athlete athlete = athleteRepository.findById(perfDTO.getAthleteId())
+            Athlete athlete = athleteRepository.findByIdAndOwnerId(perfDTO.getAthleteId(), ownerId)
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Athlete not found with ID: " + perfDTO.getAthleteId()));
             performance.setAthlete(athlete);
             performance.setGuestName(null);
@@ -77,8 +91,8 @@ public class RaceService {
     }
 
     @Transactional
-    public Race updateRace(Long id, RaceSubmissionDTO raceDTO) {
-        Race race = raceRepository.findById(id)
+    public Race updateRace(Long id, RaceSubmissionDTO raceDTO, String ownerId) {
+        Race race = raceRepository.findByIdAndOwnerId(id, ownerId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Race with id " + id + " not found."));
 
         race.setRaceName(raceDTO.getRaceName());
@@ -87,21 +101,22 @@ public class RaceService {
         raceRepository.saveAndFlush(race);
 
         for (PerformanceSubmissionDTO perfDTO : raceDTO.getPerformances()) {
-            race.getPerformances().add(buildPerformance(perfDTO, race));
+            race.getPerformances().add(buildPerformance(perfDTO, race, ownerId));
         }
 
-        return raceRepository.save(race);
+        return initializeRaceGraph(raceRepository.save(race));
     }
 
     @Transactional
-    public Race submitRaceResults(RaceSubmissionDTO raceDTO) {
+    public Race submitRaceResults(RaceSubmissionDTO raceDTO, String ownerId) {
         Race race = new Race(raceDTO.getRaceName(), raceDTO.getStartTime());
+        race.setOwnerId(ownerId);
         race = raceRepository.save(race);
 
         for (PerformanceSubmissionDTO perfDTO : raceDTO.getPerformances()) {
-            performanceRepository.save(buildPerformance(perfDTO, race));
+            performanceRepository.save(buildPerformance(perfDTO, race, ownerId));
         }
 
-        return raceRepository.findById(race.getId()).orElse(race);
+        return initializeRaceGraph(raceRepository.findByIdAndOwnerId(race.getId(), ownerId).orElse(race));
     }
 }

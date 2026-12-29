@@ -1,5 +1,6 @@
 package com.jwebster.athletetimer.entities;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -19,6 +20,10 @@ public class Race {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "owner_id")
+    @JsonIgnore
+    private String ownerId;
 
     private String raceName = "Untitled Race";
     private LocalDateTime startTime;

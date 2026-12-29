@@ -34,6 +34,23 @@
                class="btn btn-sm btn-outline-info px-2 px-sm-3 px-md-4 py-1 text-nowrap shadow-sm">
                Races
             </a>
+
+            @if (auth.isInitialized()) {
+                @if (auth.user()) {
+                    <button type="button"
+                            (click)="onSignOut()"
+                            [title]="'Signed in as ' + auth.user()?.email"
+                            class="btn btn-sm btn-outline-secondary text-light px-2 px-sm-3 py-1 text-nowrap shadow-sm">
+                        Sign Out
+                    </button>
+                } @else {
+                    <button type="button"
+                            (click)="auth.openAuthModal()"
+                            class="btn btn-sm btn-light fw-semibold px-2 px-sm-3 py-1 text-nowrap shadow-sm">
+                        Sign In
+                    </button>
+                }
+            }
         </div>
 
     </div>
@@ -44,3 +61,4 @@
 </main>
 
 <app-ui-feedback></app-ui-feedback>
+<app-auth-modal></app-auth-modal>

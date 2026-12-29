@@ -4,13 +4,29 @@
 
             <div class="d-flex gap-3 justify-content-between align-items-center mb-2">
                 <h2 class="display-5 fw-bold mb-0">Races</h2>
-                <div class="d-flex flex-column gap-1" style="min-width: 120px;">
-                    <button (click)="openAddRaceModal()" class="btn btn-sm btn-outline-success w-100">+ Add Race</button>
-                </div>
+                @if (auth.user()) {
+                    <div class="d-flex flex-column gap-1" style="min-width: 120px;">
+                        <button (click)="openAddRaceModal()" class="btn btn-sm btn-outline-success w-100">+ Add Race</button>
+                    </div>
+                }
             </div>
 
             <div style="width: 550px; max-width: 100%;">
-                @if (!isLoading) {
+                @if (auth.isInitialized() && !auth.user()) {
+                    <div class="card bg-dark text-white border-secondary text-center p-4 mt-2">
+                        <h5 class="fw-bold mb-2">Sign in to view saved races</h5>
+                        <p class="text-white-50 small mb-3">
+                            Create a free account to save races, edit splits, and track athlete history — or use quick timers and CSV export on the Timer page anytime.
+                        </p>
+                        <div>
+                            <button type="button"
+                                    (click)="auth.openAuthModal()"
+                                    class="btn btn-success fw-bold px-4">
+                                Sign In / Create Account
+                            </button>
+                        </div>
+                    </div>
+                } @else if (!isLoading) {
                     @if (errorMessage) {
                         <div class="alert alert-danger mt-2" role="alert">
                             {{ errorMessage }}
