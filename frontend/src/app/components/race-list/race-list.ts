@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RaceService } from '../../services/race-service';
 import { AthleteService } from '../../services/athlete-service';
 import { AuthService } from '../../services/auth-service';
+import { ServerStatusService } from '../../services/server-status-service';
 import { UiFeedbackService } from '../../services/ui-feedback-service';
 import { Athlete } from '../../models/athlete';
 import { PerformanceRecord, RaceRecord } from '../../models/race-record';
@@ -86,6 +87,7 @@ export class RaceList implements OnInit {
     private raceService: RaceService,
     private athleteService: AthleteService,
     public auth: AuthService,
+    public serverStatus: ServerStatusService,
     private feedback: UiFeedbackService,
     private cdr: ChangeDetectorRef
   ) {

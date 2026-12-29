@@ -5,6 +5,7 @@ import { SelectableAthlete } from '../../models/selectable-athlete';
 import { Router, RouterLink } from "@angular/router";
 import { FormsModule } from '@angular/forms';
 import { RaceService } from '../../services/race-service';
+import { ServerStatusService } from '../../services/server-status-service';
 import { UiFeedbackService } from '../../services/ui-feedback-service';
 import { AthleteSortService } from '../../services/athlete-sort-service';
 import { SortPanel } from '../sort-panel/sort-panel';
@@ -89,6 +90,7 @@ export class RaceSetup {
   constructor(
     private athleteService: AthleteService,
     private raceService: RaceService,
+    public serverStatus: ServerStatusService,
     private athleteSortService: AthleteSortService,
     private feedback: UiFeedbackService,
     private router: Router,

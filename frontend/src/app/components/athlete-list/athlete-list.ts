@@ -8,6 +8,7 @@ import { PerformanceRecord } from '../../models/race-record';
 import { AthleteService } from '../../services/athlete-service';
 import { TeamService } from '../../services/team-service';
 import { AuthService } from '../../services/auth-service';
+import { ServerStatusService } from '../../services/server-status-service';
 import { AthleteSortService } from '../../services/athlete-sort-service';
 import { UiFeedbackService } from '../../services/ui-feedback-service';
 import { AthleteForm } from '../athlete-form/athlete-form';
@@ -92,6 +93,7 @@ export class AthleteList implements OnInit {
     private athleteService: AthleteService,
     private teamService: TeamService,
     public auth: AuthService,
+    public serverStatus: ServerStatusService,
     private athleteSortService: AthleteSortService,
     private feedback: UiFeedbackService,
     private cdr: ChangeDetectorRef
