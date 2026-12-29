@@ -52,30 +52,30 @@
                     </div>
                 }
 
-                <form (ngSubmit)="onSubmit()">
+                <form method="post" (ngSubmit)="onSubmit()">
                     <div class="mb-2">
-                        <label class="form-label text-secondary fw-bold small mb-1" for="authEmail">
+                        <label class="form-label text-secondary fw-bold small mb-1" for="email">
                             EMAIL
                         </label>
-                        <input id="authEmail"
+                        <input id="email"
                                type="email"
                                [(ngModel)]="email"
-                               name="authEmail"
-                               autocomplete="email"
+                               name="email"
+                               autocomplete="username email"
                                placeholder="coach@example.com"
                                class="form-control bg-dark text-white border-secondary"
                                required>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label text-secondary fw-bold small mb-1" for="authPassword">
+                        <label class="form-label text-secondary fw-bold small mb-1" for="password">
                             PASSWORD
                         </label>
                         <div class="input-group">
-                            <input id="authPassword"
+                            <input id="password"
                                    [type]="showPassword() ? 'text' : 'password'"
                                    [(ngModel)]="password"
-                                   name="authPassword"
+                                   name="password"
                                    [autocomplete]="mode() === 'signin' ? 'current-password' : 'new-password'"
                                    placeholder="••••••••"
                                    minlength="6"
@@ -104,14 +104,14 @@
 
                     @if (mode() === 'signup') {
                         <div class="mb-3">
-                            <label class="form-label text-secondary fw-bold small mb-1" for="authConfirmPassword">
+                            <label class="form-label text-secondary fw-bold small mb-1" for="confirm-password">
                                 CONFIRM PASSWORD
                             </label>
                             <div class="input-group">
-                                <input id="authConfirmPassword"
+                                <input id="confirm-password"
                                        [type]="showConfirmPassword() ? 'text' : 'password'"
                                        [(ngModel)]="confirmPassword"
-                                       name="authConfirmPassword"
+                                       name="confirm-password"
                                        autocomplete="new-password"
                                        placeholder="••••••••"
                                        minlength="6"
