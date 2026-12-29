@@ -113,44 +113,53 @@ export class RaceSetup {
     return raceAthlete.isRunning ? 'running' : 'paused';
   }
 
+  private applyLoadedAthletes(athleteList: { id?: number; firstName: string; lastName: string; team: Team | null }[]): void {
+    const activeIds = new Set(this.raceService.raceAthletes.map(a => a.id));
+    const validIds = new Set(athleteList.map(a => a.id!));
+
+    // Rebuild relay teams from the active race
+    const relayMap = new Map<number, { id: number; leg: number }[]>();
+
+    for (const raceAthlete of this.raceService.raceAthletes) {
+      if (raceAthlete.relayGroupId && validIds.has(raceAthlete.id)) {
+        const members = relayMap.get(raceAthlete.relayGroupId) ?? [];
+        members.push({ id: raceAthlete.id, leg: raceAthlete.relayLeg ?? 1 });
+        relayMap.set(raceAthlete.relayGroupId, members);
+      }
+    }
+
+    this.relayTeams = Array.from(relayMap.entries())
+      .sort(([a], [b]) => a - b)
+      .map(([groupId, members]) => ({
+        id: groupId,
+        athleteIds: members.sort((a, b) => a.leg - b.leg).map(m => m.id)
+      }));
+    this.nextRelayId = this.getNextAvailableRelayId();
+
+    this.selectableAthletes = athleteList.map(athlete => ({
+      ...athlete,
+      isSelected: activeIds.has(athlete.id!)
+    }));
+
+    this.updateSelectedCount();
+    this.isLoading = false;
+  }
+
   // Loads all athletes from database
   loadAthletes(): void {
-    this.isLoading = true;
+    const cached = this.athleteService.cachedAthletes;
+    if (cached !== null) {
+      this.applyLoadedAthletes(cached);
+    } else {
+      this.isLoading = true;
+    }
     this.errorMessage = null;
 
     this.athleteService.getAthletes().subscribe({
 
       // Backend responds with list of athletes which are saved into local variable
       next: (athleteList) => {
-        const activeIds = new Set(this.raceService.raceAthletes.map(a => a.id));
-        const validIds = new Set(athleteList.map(a => a.id!));
-
-        // Rebuild relay teams from the active race
-        const relayMap = new Map<number, { id: number; leg: number }[]>();
-
-        for (const raceAthlete of this.raceService.raceAthletes) {
-          if (raceAthlete.relayGroupId && validIds.has(raceAthlete.id)) {
-            const members = relayMap.get(raceAthlete.relayGroupId) ?? [];
-            members.push({ id: raceAthlete.id, leg: raceAthlete.relayLeg ?? 1 });
-            relayMap.set(raceAthlete.relayGroupId, members);
-          }
-        }
-
-        this.relayTeams = Array.from(relayMap.entries())
-          .sort(([a], [b]) => a - b)
-          .map(([groupId, members]) => ({
-            id: groupId,
-            athleteIds: members.sort((a, b) => a.leg - b.leg).map(m => m.id)
-          }));
-        this.nextRelayId = this.getNextAvailableRelayId();
-
-        this.selectableAthletes = athleteList.map(athlete => ({
-          ...athlete,
-          isSelected: activeIds.has(athlete.id!)
-        }));
-
-        this.updateSelectedCount();
-        this.isLoading = false;
+        this.applyLoadedAthletes(athleteList);
 
         console.log('Successfully retrieved athletes:', athleteList)
 

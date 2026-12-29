@@ -100,6 +100,7 @@ export class RaceList implements OnInit {
       if (user) {
         this.loadRaces();
       } else {
+        this.raceService.clearCache();
         this.races = [];
         this.rosterAthletes = [];
         this.isLoading = false;
@@ -113,7 +114,13 @@ export class RaceList implements OnInit {
   ngOnInit(): void {}
 
   loadRaces(): void {
-    this.isLoading = true;
+    const cached = this.raceService.cachedRaces;
+    if (cached !== null) {
+      this.races = cached;
+      this.isLoading = false;
+    } else {
+      this.isLoading = true;
+    }
     this.errorMessage = null;
 
     this.raceService.getRaces().subscribe({
@@ -125,7 +132,9 @@ export class RaceList implements OnInit {
       error: (err) => {
         console.error('Error loading races', err);
         this.isLoading = false;
-        this.errorMessage = 'Failed to load races. Make sure the backend server is running.';
+        if (this.races.length === 0 && this.raceService.cachedRaces === null) {
+          this.errorMessage = 'Failed to load races. Make sure the backend server is running.';
+        }
         this.cdr.detectChanges();
       },
     });

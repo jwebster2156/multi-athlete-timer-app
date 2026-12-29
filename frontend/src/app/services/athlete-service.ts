@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 import { Athlete } from '../models/athlete';
 import { AthletePerformance } from '../models/athlete-performance';
 import { environment } from '../../environments/environment';
@@ -12,14 +12,21 @@ export class AthleteService {
 
   // AthleteController URL
   private apiUrl: string = `${environment.apiBaseUrl}/athletes`;
+  cachedAthletes: Athlete[] | null = null;
 
   // Inject HTTP client
   constructor(private http: HttpClient) {}
 
+  clearCache(): void {
+    this.cachedAthletes = null;
+  }
+
   // Service methods: send or receive data to or from controller
 
   getAthletes(): Observable<Athlete[]> {
-    return this.http.get<Athlete[]>(this.apiUrl);
+    return this.http.get<Athlete[]>(this.apiUrl).pipe(
+      tap((athletes) => (this.cachedAthletes = athletes))
+    );
   }
 
   getAthleteById(id: number): Observable<Athlete> {

@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, NgZone } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 import { RaceSubmission } from '../models/race-submission';
 import { RaceRecord } from '../models/race-record';
 import { SelectableAthlete } from '../models/selectable-athlete';
@@ -15,6 +15,11 @@ const RACE_STORAGE_KEY = 'active_race_state_v1';
 export class RaceService {
 
   raceAthletes: RaceAthlete[] = [];
+  cachedRaces: RaceRecord[] | null = null;
+
+  clearCache(): void {
+    this.cachedRaces = null;
+  }
 
   masterRunningTime: number = 0;
   isMasterRunning: boolean = false;
@@ -639,7 +644,9 @@ export class RaceService {
   }
 
   getRaces(): Observable<RaceRecord[]> {
-    return this.http.get<RaceRecord[]>(this.apiUrl);
+    return this.http.get<RaceRecord[]>(this.apiUrl).pipe(
+      tap((races) => (this.cachedRaces = races))
+    );
   }
 
   updateRace(id: number, raceSubmission: RaceSubmission): Observable<RaceRecord> {

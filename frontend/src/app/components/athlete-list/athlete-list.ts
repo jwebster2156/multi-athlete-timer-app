@@ -108,6 +108,8 @@ export class AthleteList implements OnInit {
         this.loadAthletes();
         this.loadTeams();
       } else {
+        this.athleteService.clearCache();
+        this.teamService.clearCache();
         this.athletes = [];
         this.teams = [];
         this.isLoading = false;
@@ -129,7 +131,13 @@ export class AthleteList implements OnInit {
   }
 
   loadAthletes(): void {
-    this.isLoading = true;
+    const cached = this.athleteService.cachedAthletes;
+    if (cached !== null) {
+      this.athletes = cached;
+      this.isLoading = false;
+    } else {
+      this.isLoading = true;
+    }
     this.errorMessage = null;
 
     this.athleteService.getAthletes().subscribe({
@@ -141,13 +149,18 @@ export class AthleteList implements OnInit {
       error: (err) => {
         console.error('Error loading athlete list', err);
         this.isLoading = false;
-        this.errorMessage = 'Failed to load athletes. Make sure the backend server is running.';
+        if (this.athletes.length === 0 && this.athleteService.cachedAthletes === null) {
+          this.errorMessage = 'Failed to load athletes. Make sure the backend server is running.';
+        }
         this.cdr.detectChanges();
       }
     });
   }
 
   loadTeams(): void {
+    if (this.teamService.cachedTeams !== null) {
+      this.teams = this.teamService.cachedTeams;
+    }
     this.teamService.getTeams().subscribe({
       next: (teamList) => {
         this.teams = teamList;

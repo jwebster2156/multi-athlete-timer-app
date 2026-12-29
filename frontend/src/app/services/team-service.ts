@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 import { Team } from '../models/team';
 import { environment } from '../../environments/environment';
 
@@ -10,11 +10,18 @@ import { environment } from '../../environments/environment';
 export class TeamService {
 
   private apiUrl: string = `${environment.apiBaseUrl}/teams`;
+  cachedTeams: Team[] | null = null;
 
   constructor(private http: HttpClient) {}
 
+  clearCache(): void {
+    this.cachedTeams = null;
+  }
+
   getTeams(): Observable<Team[]> {
-    return this.http.get<Team[]>(this.apiUrl);
+    return this.http.get<Team[]>(this.apiUrl).pipe(
+      tap((teams) => (this.cachedTeams = teams))
+    );
   }
 
   addTeam(team: Team): Observable<Team> {
