@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { ChangeDetectorRef } from '@angular/core';
 import { AthleteService } from '../../services/athlete-service';
 import { SelectableAthlete } from '../../models/selectable-athlete';
@@ -25,6 +25,8 @@ import { Team } from '../../models/team';
   styleUrl: './race-setup.css',
 })
 export class RaceSetup {
+
+  @Input() embedded: boolean = false;
 
   selectableAthletes: SelectableAthlete[] = [];
   isLoading: boolean = true;
@@ -251,6 +253,11 @@ export class RaceSetup {
 
   private getNextAvailableRelayId(): number {
     const usedIds = new Set(this.relayTeams.map(team => team.id));
+    for (const raceAthlete of this.raceService.raceAthletes) {
+      if (raceAthlete.relayGroupId != null) {
+        usedIds.add(raceAthlete.relayGroupId);
+      }
+    }
     let candidate = 1;
     while (usedIds.has(candidate)) {
       candidate++;
@@ -264,7 +271,7 @@ export class RaceSetup {
     }
 
     const newRelay = {
-      id: this.nextRelayId,
+      id: this.getNextAvailableRelayId(),
       athleteIds: [...this.draftRelayAthleteIds]
     };
     this.relayTeams.push(newRelay);

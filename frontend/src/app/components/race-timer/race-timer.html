@@ -1,24 +1,7 @@
 <div class="container mt-2 mt-md-3 mb-4" style="max-width: 1200px;"> 
     <div class="row mb-1">
         <div class="col-12">
-            <div class="position-relative text-center bg-dark p-4 rounded shadow-sm border border-secondary">
-                @if (canReorderCards) {
-                    <button type="button"
-                            (click)="toggleReorderMode()"
-                            [attr.aria-label]="isReorderMode ? 'Finish reordering' : 'Reorder cards'"
-                            class="btn btn-sm position-absolute top-0 start-0 m-2 fw-semibold"
-                            [class.btn-outline-secondary]="!isReorderMode"
-                            [class.border-0]="!isReorderMode"
-                            [class.text-light]="!isReorderMode"
-                            [class.px-2]="!isReorderMode"
-                            [class.py-1]="!isReorderMode"
-                            [class.btn-secondary]="isReorderMode"
-                            [class.text-white]="isReorderMode"
-                            [style.font-size]="isReorderMode ? null : '1.4rem'"
-                            [style.line-height]="isReorderMode ? null : '1'">
-                        {{ isReorderMode ? 'Done' : '⋮⋮' }}
-                    </button>
-                }
+            <div class="text-center bg-dark p-4 rounded shadow-sm border border-secondary">
                 <h1 class="timer master-clock-size text-white mb-1 fw-mono">{{ masterTimer | stopwatch }}</h1>
                 <h5 class="text-white-50 text-uppercase tracking-widest mb-3">Master Race Timer</h5>
                 
@@ -39,15 +22,18 @@
                     </div>
 
                     <div class="d-flex justify-content-center gap-1 w-100">
-                        <button (click)="onLapAll()"
-                                [disabled]="!hasRunningTimer"
-                                class="btn btn-warning fw-bold fs-5 py-1 shadow-lg border-1"
-                                style="max-width: 200px; width: 48%;"> LAP ALL
-                        </button>
                         <button (click)="onResetAll()"
                                 [disabled]="!hasAnyStarted"
-                                class="btn btn-info fw-bold fs-5 py-1 shadow-lg border-1"
-                                style="max-width: 200px; width: 48%;"> RESET ALL
+                                class="btn btn-outline-info fw-bold fs-5 py-1 border-1"
+                                style="max-width: 200px; width: 48%;">
+                            RESET ALL
+                        </button>
+                        <button type="button"
+                                (click)="onClearAll()"
+                                [disabled]="athletes.length === 0"
+                                class="btn btn-outline-danger fw-bold fs-5 py-1 border-1"
+                                style="max-width: 200px; width: 48%;">
+                            CLEAR ALL
                         </button>
                     </div>
 
@@ -67,15 +53,43 @@
         <div class="alert alert-secondary bg-dark text-white border-secondary py-2 small text-center mt-2 mb-1">
             Drag cards using the <strong>⋮⋮</strong> handle to reorder. Tap <strong>Done</strong> when finished.
         </div>
+    } @else if (!hasAnyStarted) {
+        <div class="alert alert-secondary bg-dark text-light border-secondary py-2 px-3 small text-center mt-2 mb-1">
+            Tap <strong class="text-warning">+ Athletes</strong> to add timers using athletes from your roster.
+            Tap <strong class="text-success">+ Timer</strong> / <strong class="text-info">+ Relay</strong> to add quick timers.
+        </div>
     }
 
-    @if (athletes.length === 0) {
-        <div class="alert alert-secondary bg-dark text-light border-secondary text-center mt-2">
-            No athletes selected for this race. Go to
-            <a routerLink="/race-setup" class="link-warning fw-bold">Race Setup</a>
-            to select athletes.
-        </div>
-    } @else {
+    <div class="d-flex align-items-center gap-1 gap-sm-2 mt-2 mb-1">
+        @if (canReorderCards) {
+            <button type="button"
+                    (click)="toggleReorderMode()"
+                    [attr.aria-label]="isReorderMode ? 'Finish reordering' : 'Reorder'"
+                    class="btn btn-sm fw-semibold d-inline-flex justify-content-center align-items-center gap-1 timer-toolbar-btn"
+                    [class.btn-outline-secondary]="!isReorderMode"
+                    [class.text-light]="!isReorderMode"
+                    [class.btn-secondary]="isReorderMode"
+                    [class.text-white]="isReorderMode">
+                @if (isReorderMode) {
+                    <span>Done</span>
+                } @else {
+                    <span style="font-size: 1.05rem; line-height: 1;">⋮⋮</span>
+                    <span>Reorder</span>
+                }
+            </button>
+        }
+        @if (!isReorderMode) {
+            <button type="button" (click)="openRosterModal()" class="btn btn-sm btn-outline-warning timer-toolbar-btn ms-sm-auto">
+                + Athletes
+            </button>
+            <button type="button" (click)="onAddQuickTimer()" class="btn btn-sm btn-outline-success timer-toolbar-btn">
+                + Timer
+            </button>
+            <button type="button" (click)="openQuickRelayModal()" class="btn btn-sm btn-outline-info timer-toolbar-btn">
+                + Relay
+            </button>
+        }
+    </div>
         <div class="row g-1 align-items-start mt-1">
             @for (card of timerCards; track card.key; let cardIdx = $index) {
                 @if (card.kind === 'individual') {
@@ -122,13 +136,40 @@
                                             Stop
                                         </button>
                                     }
+                                    @if (!isReorderMode) {
+                                        <button type="button"
+                                                (click)="onRemoveRelay(group, $event)"
+                                                aria-label="Remove relay"
+                                                title="Remove relay"
+                                                class="btn btn-sm border-0 text-white-50 px-2 py-1"
+                                                style="font-size: 1.25rem; line-height: 1;">
+                                            ×
+                                        </button>
+                                    }
                                 </div>
                             </div>
 
                             <div class="d-flex justify-content-between align-items-baseline gap-2 mb-0">
-                                <h4 class="card-title fw-bold text-danger mb-0 fs-4 text-nowrap overflow-hidden text-truncate">
-                                    {{ group.activeAthlete.firstName }} {{ group.activeAthlete.lastName }}
-                                </h4>
+                                @if (renamingAthleteId === group.activeAthlete.id) {
+                                    <input type="text"
+                                           [(ngModel)]="renameInputValue"
+                                           (blur)="commitInlineRename(group.activeAthlete)"
+                                           (keydown.enter)="commitInlineRename(group.activeAthlete)"
+                                           (keydown.escape)="cancelInlineRename()"
+                                           maxlength="60"
+                                           class="form-control form-control-sm bg-dark text-white border-info fw-bold"
+                                           aria-label="Rename runner">
+                                } @else {
+                                    <h4 class="card-title fw-bold text-white mb-0 fs-4 text-nowrap overflow-hidden text-truncate"
+                                        [style.cursor]="group.activeAthlete.isQuickTimer && !isReorderMode ? 'pointer' : 'default'"
+                                        (click)="startInlineRename(group.activeAthlete, $event)"
+                                        [title]="group.activeAthlete.isQuickTimer ? 'Tap to rename' : null">
+                                        {{ group.activeAthlete.firstName }} {{ group.activeAthlete.lastName }}
+                                        @if (group.activeAthlete.isQuickTimer && !isReorderMode) {
+                                            <span class="text-white-50 small ms-1" style="font-size: 0.85rem;">✎</span>
+                                        }
+                                    </h4>
+                                }
                                 @if (group.completedLegs.length > 0 && !group.isFinished) {
                                     <span class="timer fw-mono text-white-50 fs-5 flex-shrink-0">
                                         {{ group.activeAthlete.runningTime | stopwatch }}
@@ -317,7 +358,7 @@
             }
         </div>
 
-        @if (hasAnyStarted && !hasRunningTimer) {
+        @if (athletes.length > 0 && hasAnyStarted && !hasRunningTimer) {
             <div class="mt-2">
                 <button (click)="onSaveRacePressed()"
                         class="btn btn-secondary w-100 fw-bold fs-2 py-2 shadow-lg border-2">
@@ -325,7 +366,6 @@
                 </button>
             </div>
         }
-    }
 
     <ng-template #athleteCard let-athlete let-idx="index">
         @let nextLeg = getNextRelayLeg(athlete);
@@ -366,13 +406,42 @@
                                     ⋮⋮
                                 </span>
                             }
-                            <h4 class="card-title fw-bold text-danger mb-0 fs-4 text-nowrap overflow-hidden text-truncate">
-                                {{ athlete.firstName }} {{ athlete.lastName }}
-                            </h4>
+                            @if (renamingAthleteId === athlete.id) {
+                                <input type="text"
+                                       [(ngModel)]="renameInputValue"
+                                       (blur)="commitInlineRename(athlete)"
+                                       (keydown.enter)="commitInlineRename(athlete)"
+                                       (keydown.escape)="cancelInlineRename()"
+                                       maxlength="60"
+                                       class="form-control form-control-sm bg-dark text-white border-info fw-bold"
+                                       aria-label="Rename athlete">
+                            } @else {
+                                <h4 class="card-title fw-bold text-white mb-0 fs-4 text-nowrap overflow-hidden text-truncate"
+                                    [style.cursor]="athlete.isQuickTimer && !isReorderMode ? 'pointer' : 'default'"
+                                    (click)="startInlineRename(athlete, $event)"
+                                    [title]="athlete.isQuickTimer ? 'Tap to rename' : null">
+                                    {{ athlete.firstName }} {{ athlete.lastName }}
+                                    @if (athlete.isQuickTimer && !isReorderMode) {
+                                        <span class="text-white-50 small ms-1" style="font-size: 0.85rem;">✎</span>
+                                    }
+                                </h4>
+                            }
                         </div>
-                        @if (!athlete.relayGroupId && athlete.lapCount > 0) {
-                            <span class="badge bg-secondary px-2 py-1 fs-6 flex-shrink-0">LAP {{ athlete.lapCount }}</span>
-                        }
+                        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                            @if (!athlete.relayGroupId && athlete.lapCount > 0) {
+                                <span class="badge bg-secondary px-2 py-1 fs-6">LAP {{ athlete.lapCount }}</span>
+                            }
+                            @if (!athlete.relayGroupId && !isReorderMode) {
+                                <button type="button"
+                                        (click)="onRemoveAthlete(athlete, $event)"
+                                        aria-label="Remove timer"
+                                        title="Remove timer"
+                                        class="btn btn-sm border-0 text-white-50 px-2 py-1"
+                                        style="font-size: 1.25rem; line-height: 1;">
+                                    ×
+                                </button>
+                            }
+                        </div>
                     </div>
                     <h2 class="timer fw-mono mb-0 display-5 text-center text-white mb-1">
                         {{ athlete.runningTime | stopwatch }}
@@ -487,6 +556,85 @@
         </div>
     </ng-template>
 
+    @if (isQuickRelayModalOpen) {
+        <div class="results-modal-backdrop p-2 p-md-4" (click)="closeQuickRelayModal()">
+            <div class="card bg-dark text-white border-secondary shadow-lg mx-auto"
+                 style="width: 100%; max-width: 340px; margin-top: 4rem;"
+                 (click)="$event.stopPropagation()">
+                <div class="card-header border-secondary d-flex justify-content-between align-items-center py-2 px-3">
+                    <h5 class="mb-0 fw-bold">Add Quick Relay</h5>
+                    <button type="button"
+                            class="btn-close btn-close-white"
+                            (click)="closeQuickRelayModal()"
+                            aria-label="Close">
+                    </button>
+                </div>
+                <div class="card-body p-3 text-center">
+                    <div class="text-white-50 small mb-3">Number of runners</div>
+                    <div class="d-flex justify-content-center align-items-center gap-3">
+                        <button type="button"
+                                (click)="adjustQuickRelayLegCount(-1)"
+                                [disabled]="quickRelayLegCount <= 2"
+                                class="btn btn-outline-secondary text-light fw-bold fs-4"
+                                style="width: 3rem; height: 3rem; line-height: 1;"
+                                aria-label="Decrease runners">
+                            −
+                        </button>
+                        <span class="display-5 fw-bold fw-mono text-info" style="min-width: 3rem;">
+                            {{ quickRelayLegCount }}
+                        </span>
+                        <button type="button"
+                                (click)="adjustQuickRelayLegCount(1)"
+                                [disabled]="quickRelayLegCount >= 12"
+                                class="btn btn-outline-secondary text-light fw-bold fs-4"
+                                style="width: 3rem; height: 3rem; line-height: 1;"
+                                aria-label="Increase runners">
+                            +
+                        </button>
+                    </div>
+                </div>
+                <div class="card-footer border-secondary d-flex justify-content-end gap-2 py-2 px-3">
+                    <button type="button"
+                            (click)="closeQuickRelayModal()"
+                            class="btn btn-sm btn-outline-secondary text-light">
+                        Cancel
+                    </button>
+                    <button type="button"
+                            (click)="onAddQuickRelay()"
+                            class="btn btn-sm btn-info fw-bold px-3">
+                        Add Relay
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (isRosterModalOpen) {
+        <div class="results-modal-backdrop p-2 p-md-4" (click)="closeRosterModal()">
+            <div class="card bg-dark text-white border-secondary shadow-lg results-modal-card mx-auto"
+                 (click)="$event.stopPropagation()">
+                <div class="card-header border-secondary d-flex justify-content-between align-items-center gap-2 py-2 px-3">
+                    <h5 class="mb-0 fw-bold">Add from Roster</h5>
+                    <button type="button"
+                            class="btn-close btn-close-white"
+                            (click)="closeRosterModal()"
+                            aria-label="Close">
+                    </button>
+                </div>
+                <div class="card-body p-3">
+                    <app-race-setup [embedded]="true"></app-race-setup>
+                </div>
+                <div class="card-footer border-secondary d-flex justify-content-end py-2 px-3">
+                    <button type="button"
+                            (click)="closeRosterModal()"
+                            class="btn btn-sm btn-success fw-bold px-3">
+                        Done
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+
     @if (isSaveModalOpen) {
         <div class="results-modal-backdrop p-2 p-md-4" (click)="closeSaveModal()">
             <div class="card bg-dark text-white border-secondary shadow-lg results-modal-card mx-auto"
@@ -522,6 +670,12 @@
                                placeholder="Enter race name..."
                                class="form-control bg-dark text-white border-secondary">
                     </div>
+
+                    @if (hasQuickTimersInResults) {
+                        <div class="alert alert-info bg-dark text-info border-info py-2 small" role="alert">
+                            Quick timers save to Race History as unlinked <strong>guests</strong> (won't appear on your roster). You can assign them to roster athletes in <strong>Edit</strong> mode now or later in <strong>Races</strong>.
+                        </div>
+                    }
 
                     @if (saveErrorMessage) {
                         <div class="alert alert-danger py-2 small" role="alert">
@@ -569,19 +723,35 @@
                     }
                 </div>
 
-                <div class="card-footer border-secondary d-flex justify-content-end gap-2 py-2 px-3">
-                    <button type="button"
-                            (click)="closeSaveModal()"
-                            [disabled]="isSavingRace"
-                            class="btn btn-outline-secondary text-light">
-                        Cancel
-                    </button>
-                    <button type="button"
-                            (click)="onConfirmSaveRace()"
-                            [disabled]="isSavingRace || resultEntries.length === 0 || !raceNameInput.trim() || hasInvalidResultTimes"
-                            class="btn btn-success fw-bold px-4">
-                        {{ isSavingRace ? 'Saving...' : 'Save Race' }}
-                    </button>
+                <div class="card-footer border-secondary d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3">
+                    <div class="d-flex gap-2">
+                        <button type="button"
+                                (click)="onCopyResults()"
+                                [disabled]="resultEntries.length === 0 || hasInvalidResultTimes"
+                                class="btn btn-sm btn-outline-secondary text-light">
+                            Copy
+                        </button>
+                        <button type="button"
+                                (click)="onExportResultsCsv()"
+                                [disabled]="resultEntries.length === 0 || hasInvalidResultTimes"
+                                class="btn btn-sm btn-outline-info">
+                            Export CSV
+                        </button>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button"
+                                (click)="closeSaveModal()"
+                                [disabled]="isSavingRace"
+                                class="btn btn-sm btn-outline-secondary text-light">
+                            Cancel
+                        </button>
+                        <button type="button"
+                                (click)="onConfirmSaveRace()"
+                                [disabled]="isSavingRace || resultEntries.length === 0 || !raceNameInput.trim() || hasInvalidResultTimes"
+                                class="btn btn-sm btn-success fw-bold px-3">
+                            {{ isSavingRace ? 'Saving...' : 'Save Race' }}
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -600,18 +770,34 @@
                     }
 
                     @if (isEditingResults) {
+                        @if (entry.isQuickTimer) {
+                            <input type="text"
+                                   [ngModel]="getResultEntryFullName(entry)"
+                                   (ngModelChange)="onRenameResultEntry(entry, $event)"
+                                   maxlength="60"
+                                   placeholder="Athlete name"
+                                   class="form-control form-control-sm bg-dark text-white border-secondary mt-1 mb-1">
+                        }
                         <select [ngModel]="entry.athleteId"
                                 (ngModelChange)="onSwapResultAthlete(entry, $event)"
                                 class="form-select form-select-sm bg-dark text-white border-secondary mt-1">
+                            @if (entry.isQuickTimer) {
+                                <option [ngValue]="entry.athleteId">Assign roster athlete...</option>
+                            }
                             @for (option of getAvailableAthletesForSwap(entry); track option.id) {
-                                <option [ngValue]="option.id">
-                                    {{ option.firstName }} {{ option.lastName }}@if (option.team) { ({{ option.team.name }})}
-                                </option>
+                                @if (!entry.isQuickTimer || option.id !== entry.athleteId) {
+                                    <option [ngValue]="option.id">
+                                        {{ option.firstName }} {{ option.lastName }}@if (option.team) { ({{ option.team.name }})}
+                                    </option>
+                                }
                             }
                         </select>
                     } @else {
-                        <div class="fw-bold text-danger text-truncate fs-6">
+                        <div class="fw-bold text-white text-truncate fs-6">
                             {{ entry.firstName }} {{ entry.lastName }}
+                            @if (entry.isQuickTimer) {
+                                <span class="badge bg-secondary ms-1 align-middle" style="font-size: 0.7rem;">Guest</span>
+                            }
                         </div>
                     }
                 </div>

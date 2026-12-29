@@ -2,7 +2,8 @@ import { Athlete } from './athlete';
 
 export interface PerformanceRecord {
     id: number;
-    athlete: Athlete;
+    athlete: Athlete | null;
+    guestName?: string | null;
     totalTimeMillis: number;
     laps: number[];
     relayGroupId?: number | null;

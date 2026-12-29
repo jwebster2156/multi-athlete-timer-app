@@ -23,6 +23,8 @@ public class Performance {
     @JoinColumn(name = "athlete_id")
     private Athlete athlete;
 
+    private String guestName;
+
     @ManyToOne
     @JoinColumn(name = "race_id")
     @JsonBackReference

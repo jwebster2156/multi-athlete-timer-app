@@ -15,6 +15,7 @@ export interface RaceAthlete extends Athlete {
     relayLeg?: number;
     relayTotalLegs?: number;
     handedOff?: boolean;
+    isQuickTimer?: boolean;
 
     startTimestamp?: number;
     lapStartTimestamp?: number;

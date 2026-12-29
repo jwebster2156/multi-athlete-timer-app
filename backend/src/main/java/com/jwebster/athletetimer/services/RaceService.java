@@ -50,6 +50,32 @@ public class RaceService {
         raceRepository.deleteById(id);
     }
 
+    private Performance buildPerformance(PerformanceSubmissionDTO perfDTO, Race race) {
+        Performance performance = new Performance();
+        performance.setRace(race);
+
+        if (perfDTO.getAthleteId() != null) {
+            Athlete athlete = athleteRepository.findById(perfDTO.getAthleteId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Athlete not found with ID: " + perfDTO.getAthleteId()));
+            performance.setAthlete(athlete);
+            performance.setGuestName(null);
+        } else {
+            String trimmedGuest = perfDTO.getGuestName() != null ? perfDTO.getGuestName().trim() : "";
+            if (trimmedGuest.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Performance must specify either an athleteId or a guestName.");
+            }
+            performance.setAthlete(null);
+            performance.setGuestName(trimmedGuest);
+        }
+
+        performance.setTotalTimeMillis(perfDTO.getTotalTimeMillis());
+        performance.setLaps(perfDTO.getLaps() != null ? new ArrayList<>(perfDTO.getLaps()) : new ArrayList<>());
+        performance.setRelayGroupId(perfDTO.getRelayGroupId());
+        performance.setRelayLeg(perfDTO.getRelayLeg());
+        performance.setRelayTotalLegs(perfDTO.getRelayTotalLegs());
+        return performance;
+    }
+
     @Transactional
     public Race updateRace(Long id, RaceSubmissionDTO raceDTO) {
         Race race = raceRepository.findById(id)
@@ -61,19 +87,7 @@ public class RaceService {
         raceRepository.saveAndFlush(race);
 
         for (PerformanceSubmissionDTO perfDTO : raceDTO.getPerformances()) {
-            Athlete athlete = athleteRepository.findById(perfDTO.getAthleteId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Athlete not found with ID: " + perfDTO.getAthleteId()));
-
-            Performance performance = new Performance();
-            performance.setAthlete(athlete);
-            performance.setRace(race);
-            performance.setTotalTimeMillis(perfDTO.getTotalTimeMillis());
-            performance.setLaps(perfDTO.getLaps() != null ? new ArrayList<>(perfDTO.getLaps()) : new ArrayList<>());
-            performance.setRelayGroupId(perfDTO.getRelayGroupId());
-            performance.setRelayLeg(perfDTO.getRelayLeg());
-            performance.setRelayTotalLegs(perfDTO.getRelayTotalLegs());
-
-            race.getPerformances().add(performance);
+            race.getPerformances().add(buildPerformance(perfDTO, race));
         }
 
         return raceRepository.save(race);
@@ -85,19 +99,7 @@ public class RaceService {
         race = raceRepository.save(race);
 
         for (PerformanceSubmissionDTO perfDTO : raceDTO.getPerformances()) {
-            Athlete athlete = athleteRepository.findById(perfDTO.getAthleteId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Athlete not found with ID: " + perfDTO.getAthleteId()));
-
-            Performance performance = new Performance();
-            performance.setAthlete(athlete);
-            performance.setRace(race);
-            performance.setTotalTimeMillis(perfDTO.getTotalTimeMillis());
-            performance.setLaps(perfDTO.getLaps() != null ? new ArrayList<>(perfDTO.getLaps()) : new ArrayList<>());
-            performance.setRelayGroupId(perfDTO.getRelayGroupId());
-            performance.setRelayLeg(perfDTO.getRelayLeg());
-            performance.setRelayTotalLegs(perfDTO.getRelayTotalLegs());
-
-            performanceRepository.save(performance);
+            performanceRepository.save(buildPerformance(perfDTO, race));
         }
 
         return raceRepository.findById(race.getId()).orElse(race);

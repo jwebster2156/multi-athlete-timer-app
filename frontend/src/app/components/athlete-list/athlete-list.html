@@ -292,16 +292,21 @@
                                                  [style.border-color]="getRelayBorderColor(entry.relayGroupId)">
                                                 @for (leg of entry.relayLegs; track leg.id) {
                                                     <div class="bg-dark rounded px-2 py-1 border"
-                                                         [class.border-info]="leg.athlete.id === historyAthlete.id"
-                                                         [class.border-secondary]="leg.athlete.id !== historyAthlete.id"
-                                                         [class.border-opacity-50]="leg.athlete.id !== historyAthlete.id">
+                                                         [class.border-info]="leg.athlete?.id === historyAthlete.id"
+                                                         [class.border-secondary]="leg.athlete?.id !== historyAthlete.id"
+                                                         [class.border-opacity-50]="leg.athlete?.id !== historyAthlete.id">
                                                         <div class="d-flex justify-content-between align-items-center gap-2">
                                                             <span class="small text-truncate">
                                                                 <span class="text-secondary fw-bold me-1">#{{ leg.relayLeg }}</span>
-                                                                <span [class.fw-bold]="leg.athlete.id === historyAthlete.id"
-                                                                      [class.text-info]="leg.athlete.id === historyAthlete.id"
-                                                                      [class.text-light]="leg.athlete.id !== historyAthlete.id">
-                                                                    {{ leg.athlete.firstName }} {{ leg.athlete.lastName }}
+                                                                <span [class.fw-bold]="leg.athlete?.id === historyAthlete.id"
+                                                                      [class.text-info]="leg.athlete?.id === historyAthlete.id"
+                                                                      [class.text-light]="leg.athlete?.id !== historyAthlete.id">
+                                                                    @if (leg.athlete) {
+                                                                        {{ leg.athlete.firstName }} {{ leg.athlete.lastName }}
+                                                                    } @else {
+                                                                        {{ leg.guestName || 'Guest' }}
+                                                                        <span class="badge bg-secondary ms-1" style="font-size: 0.65rem;">Guest</span>
+                                                                    }
                                                                 </span>
                                                             </span>
                                                             <div class="d-flex align-items-center gap-1 flex-shrink-0">

@@ -1,5 +1,6 @@
 export interface PerformanceSubmission {
-    athleteId: number;
+    athleteId: number | null;
+    guestName?: string | null;
     laps: number[];
     totalTimeMillis: number;
     relayGroupId?: number;

@@ -142,8 +142,10 @@ export class RaceService {
       };
     });
 
+    const existingQuickTimers = this.raceAthletes.filter(athlete => athlete.isQuickTimer);
+
     // Keep individuals above relays by default, preserving relay leg order inside each relay
-    this.raceAthletes = synced.sort((a, b) => {
+    const sortedRoster = synced.sort((a, b) => {
       const groupA = a.relayGroupId ?? 0;
       const groupB = b.relayGroupId ?? 0;
       if (groupA !== groupB) {
@@ -151,6 +153,8 @@ export class RaceService {
       }
       return (a.relayLeg ?? 0) - (b.relayLeg ?? 0);
     });
+
+    this.raceAthletes = [...sortedRoster, ...existingQuickTimers];
 
     if (this.isMasterRunning && !this.raceAthletes.some(a => a.isRunning)) {
       const now = Date.now();
@@ -160,6 +164,160 @@ export class RaceService {
 
     console.log("Initialized/updated race with athletes:", this.raceAthletes);
     this.saveState();
+  }
+
+  private getNextQuickId(): number {
+    let minId = 0;
+    for (const athlete of this.raceAthletes) {
+      if (athlete.id < minId) {
+        minId = athlete.id;
+      }
+    }
+    return minId - 1;
+  }
+
+  private getNextRelayGroupId(): number {
+    const used = new Set(
+      this.raceAthletes
+        .map(athlete => athlete.relayGroupId)
+        .filter((id): id is number => id !== undefined && id !== null)
+    );
+    let candidate = 1;
+    while (used.has(candidate)) {
+      candidate++;
+    }
+    return candidate;
+  }
+
+  addQuickTimer(): RaceAthlete {
+    const usedNames = new Set(
+      this.raceAthletes
+        .filter(a => a.isQuickTimer && !a.relayGroupId)
+        .map(a => `${a.firstName} ${a.lastName}`.trim().toLowerCase())
+    );
+    let num = 1;
+    while (usedNames.has(`athlete ${num}`)) {
+      num++;
+    }
+
+    const quick: RaceAthlete = {
+      id: this.getNextQuickId(),
+      firstName: `Athlete ${num}`,
+      lastName: '',
+      team: null,
+      isRunning: false,
+      hasStarted: false,
+      runningTime: 0,
+      currLapTime: 0,
+      lastLapTime: null,
+      lapCount: 0,
+      laps: [],
+      lapsShowing: false,
+      isQuickTimer: true,
+    };
+
+    // Place new individual quick timer with individuals (before relays)
+    const firstRelayIndex = this.raceAthletes.findIndex(a => Boolean(a.relayGroupId));
+    if (firstRelayIndex === -1) {
+      this.raceAthletes = [...this.raceAthletes, quick];
+    } else {
+      const copy = [...this.raceAthletes];
+      copy.splice(firstRelayIndex, 0, quick);
+      this.raceAthletes = copy;
+    }
+
+    this.saveState();
+    return quick;
+  }
+
+  addQuickRelay(legCount: number = 4): number {
+    const groupId = this.getNextRelayGroupId();
+    let nextId = this.getNextQuickId();
+    const members: RaceAthlete[] = [];
+
+    for (let leg = 1; leg <= legCount; leg++) {
+      members.push({
+        id: nextId--,
+        firstName: `Runner ${leg}`,
+        lastName: '',
+        team: null,
+        isRunning: false,
+        hasStarted: false,
+        runningTime: 0,
+        currLapTime: 0,
+        lastLapTime: null,
+        lapCount: 0,
+        laps: [],
+        lapsShowing: false,
+        relayGroupId: groupId,
+        relayLeg: leg,
+        relayTotalLegs: legCount,
+        isQuickTimer: true,
+      });
+    }
+
+    this.raceAthletes = [...this.raceAthletes, ...members];
+    this.saveState();
+    return groupId;
+  }
+
+  renameAthlete(id: number, fullName: string): void {
+    const trimmed = fullName.trim();
+    if (!trimmed) {
+      return;
+    }
+    const athlete = this.raceAthletes.find(a => a.id === id);
+    if (!athlete) {
+      return;
+    }
+
+    const spaceIdx = trimmed.indexOf(' ');
+    if (spaceIdx === -1) {
+      athlete.firstName = trimmed;
+      athlete.lastName = '';
+    } else {
+      athlete.firstName = trimmed.slice(0, spaceIdx);
+      athlete.lastName = trimmed.slice(spaceIdx + 1).trim();
+    }
+    this.saveState();
+  }
+
+  private syncMasterTimerAfterRemoval(): void {
+    const now = Date.now();
+    if (this.raceAthletes.length === 0) {
+      this.masterRunningTime = 0;
+      this.isMasterRunning = false;
+      this.masterStartTimestamp = null;
+      this.raceStartTimeIso = null;
+      return;
+    }
+
+    if (this.isMasterRunning && !this.raceAthletes.some(a => a.isRunning)) {
+      this.masterRunningTime = now - (this.masterStartTimestamp || now);
+      this.isMasterRunning = false;
+    }
+  }
+
+  removeAthlete(id: number): boolean {
+    const target = this.raceAthletes.find(a => a.id === id && !a.relayGroupId);
+    if (!target) {
+      return false;
+    }
+    this.raceAthletes = this.raceAthletes.filter(a => a.id !== id);
+    this.syncMasterTimerAfterRemoval();
+    this.saveState();
+    return true;
+  }
+
+  removeRelay(groupId: number): boolean {
+    const members = this.raceAthletes.filter(a => a.relayGroupId === groupId);
+    if (members.length === 0) {
+      return false;
+    }
+    this.raceAthletes = this.raceAthletes.filter(a => a.relayGroupId !== groupId);
+    this.syncMasterTimerAfterRemoval();
+    this.saveState();
+    return true;
   }
 
   // Resets all timers and clears the selected athletes from the active race

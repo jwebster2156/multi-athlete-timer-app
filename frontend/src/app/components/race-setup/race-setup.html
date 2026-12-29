@@ -1,20 +1,23 @@
-<div class="container setup-content mt-2 mt-md-3 mb-4">
-    <div class="row justify-content-center">
-        <div class="col-lg-auto col-md-auto">
+<div [class]="embedded ? '' : 'container setup-content mt-2 mt-md-3 mb-4'">
+    <div [class]="embedded ? '' : 'row justify-content-center'">
+        <div [class]="embedded ? '' : 'col-lg-auto col-md-auto'">
 
-            <div class="d-flex gap-3 justify-content-between align-items-center mb-2">
-                <h2 class="display-5 fw-bold mb-0">Race Setup</h2>
-                <div class="d-flex flex-column gap-1" style="min-width: 120px;">
+            @if (embedded) {
+                @if (!isBuildingRelay && selectableAthletes.length > 1) {
+                    <div class="d-flex justify-content-end mb-2">
+                        <button (click)="startRelayBuilder()" class="btn btn-sm btn-outline-info">+ Add Relay</button>
+                    </div>
+                }
+            } @else {
+                <div class="d-flex gap-3 justify-content-between align-items-center mb-2">
+                    <h2 class="display-5 fw-bold mb-0">Race Setup</h2>
                     @if (!isBuildingRelay && selectableAthletes.length > 1) {
-                        <button (click)="startRelayBuilder()" class="btn btn-sm btn-outline-info w-100">+ Add Relay</button>
+                        <button (click)="startRelayBuilder()" class="btn btn-sm btn-outline-info">+ Add Relay</button>
                     }
-                    <button (click)="onResetRace()"
-                            [disabled]="!hasActiveRace && selectedCount === 0"
-                            class="btn btn-sm btn-outline-danger w-100">Reset Race</button>
                 </div>
-            </div>
+            }
 
-            <div style="width: 550px; max-width: 100%;">
+            <div [style.width]="embedded ? '100%' : '550px'" style="max-width: 100%;">
                 @if (!isLoading) {
                     @if (errorMessage) {
                         <div class="alert alert-danger mt-2" role="alert">

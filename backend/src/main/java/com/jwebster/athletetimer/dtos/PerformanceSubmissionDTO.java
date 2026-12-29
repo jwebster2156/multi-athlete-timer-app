@@ -2,6 +2,7 @@ package com.jwebster.athletetimer.dtos;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -11,8 +12,10 @@ import java.util.List;
 @Setter
 public class PerformanceSubmissionDTO {
 
-    @NotNull(message = "Athlete ID cannot be null")
     private Long athleteId;
+
+    @Size(max = 60, message = "Guest name must be 60 characters or fewer")
+    private String guestName;
 
     private List<@NotNull(message = "Lap time cannot be null") @PositiveOrZero(message = "Lap time must be zero or positive") Long> laps;
 

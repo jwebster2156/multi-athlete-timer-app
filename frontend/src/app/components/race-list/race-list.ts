@@ -9,6 +9,11 @@ import { PerformanceRecord, RaceRecord } from '../../models/race-record';
 import { RaceSubmission } from '../../models/race-submission';
 import { Team } from '../../models/team';
 import { StopwatchPipe } from '../../pipes/stopwatch-pipe';
+import {
+  downloadRaceCsv,
+  formatRaceSummaryText,
+  formatStopwatch as formatStopwatchUtil
+} from '../../utils/race-export';
 
 type RaceSortField = 'date' | 'name' | 'participants';
 
@@ -25,6 +30,7 @@ interface DraftResultEntry {
   relayGroupId?: number;
   relayLeg?: number;
   relayTotalLegs?: number;
+  isGuest?: boolean;
 }
 
 @Component({
@@ -59,6 +65,7 @@ export class RaceList implements OnInit {
   rosterLoadError: string | null = null;
   private nextDraftKey: number = 1;
   private nextRelayGroupId: number = 1;
+  private nextGuestId: number = -1;
 
   private readonly relayBadgeClasses = [
     'bg-info text-dark',
@@ -116,20 +123,7 @@ export class RaceList implements OnInit {
   }
 
   private formatStopwatch(ms: number): string {
-    const safe = Math.max(0, Math.round(ms));
-    const hundredths = Math.floor((safe % 1000) / 10);
-    const seconds = Math.floor((safe / 1000) % 60);
-    const minutes = Math.floor((safe / (1000 * 60)) % 60);
-    const hours = Math.floor(safe / (1000 * 60 * 60));
-
-    const m = minutes.toString().padStart(2, '0');
-    const s = seconds.toString().padStart(2, '0');
-    const cs = hundredths.toString().padStart(2, '0');
-
-    if (hours >= 1) {
-      return `${hours.toString().padStart(2, '0')}:${m}:${s}.${cs}`;
-    }
-    return `${m}:${s}.${cs}`;
+    return formatStopwatchUtil(ms);
   }
 
   private toDateTimeLocalInput(raw: string): string {
@@ -151,6 +145,7 @@ export class RaceList implements OnInit {
     this.draftEntries = [];
     this.nextDraftKey = 1;
     this.nextRelayGroupId = 1;
+    this.nextGuestId = -1;
 
     this.loadRosterForModal();
   }
@@ -166,6 +161,7 @@ export class RaceList implements OnInit {
     this.draftRaceName = race.raceName;
     this.draftStartTime = this.toDateTimeLocalInput(race.startTime);
     this.nextDraftKey = 1;
+    this.nextGuestId = -1;
 
     let maxRelayGroupId = 0;
     this.draftEntries = (race.performances ?? []).map((perf) => {
@@ -177,11 +173,21 @@ export class RaceList implements OnInit {
         ? perf.laps.map((lap) => Math.round(lap))
         : [Math.round(perf.totalTimeMillis)];
 
+      const isGuest = perf.athlete === null;
+      const fullGuestName = isGuest ? (perf.guestName?.trim() || 'Guest') : '';
+      const spaceIdx = fullGuestName.indexOf(' ');
+      const firstName = isGuest
+        ? (spaceIdx === -1 ? fullGuestName : fullGuestName.slice(0, spaceIdx))
+        : perf.athlete!.firstName;
+      const lastName = isGuest
+        ? (spaceIdx === -1 ? '' : fullGuestName.slice(spaceIdx + 1).trim())
+        : perf.athlete!.lastName;
+
       return {
         key: this.nextDraftKey++,
-        athleteId: perf.athlete.id!,
-        firstName: perf.athlete.firstName,
-        lastName: perf.athlete.lastName,
+        athleteId: isGuest ? this.nextGuestId-- : perf.athlete!.id!,
+        firstName,
+        lastName,
         totalTimeMillis: laps.reduce((sum, lap) => sum + lap, 0),
         laps,
         lapInputs: laps.map((lap) => this.formatStopwatch(lap)),
@@ -190,6 +196,7 @@ export class RaceList implements OnInit {
         relayGroupId: perf.relayGroupId ?? undefined,
         relayLeg: perf.relayLeg ?? undefined,
         relayTotalLegs: perf.relayTotalLegs ?? undefined,
+        isGuest,
       };
     });
     this.nextRelayGroupId = maxRelayGroupId + 1;
@@ -361,6 +368,29 @@ export class RaceList implements OnInit {
     return available;
   }
 
+  getPerfDisplayName(perf: PerformanceRecord): string {
+    if (perf.athlete) {
+      return `${perf.athlete.firstName} ${perf.athlete.lastName}`.trim();
+    }
+    return perf.guestName?.trim() || 'Guest';
+  }
+
+  getDraftEntryFullName(entry: DraftResultEntry): string {
+    return `${entry.firstName} ${entry.lastName}`.trim();
+  }
+
+  onRenameDraftEntry(entry: DraftResultEntry, value: string): void {
+    const trimmed = value.trim();
+    const spaceIdx = trimmed.indexOf(' ');
+    if (spaceIdx === -1) {
+      entry.firstName = trimmed;
+      entry.lastName = '';
+    } else {
+      entry.firstName = trimmed.slice(0, spaceIdx);
+      entry.lastName = trimmed.slice(spaceIdx + 1).trim();
+    }
+  }
+
   onSwapDraftAthlete(entry: DraftResultEntry, newAthleteIdValue: number | string): void {
     const newAthleteId = Number(newAthleteIdValue);
     if (newAthleteId === entry.athleteId) {
@@ -375,15 +405,18 @@ export class RaceList implements OnInit {
     const prevId = entry.athleteId;
     const prevFirstName = entry.firstName;
     const prevLastName = entry.lastName;
+    const prevIsGuest = entry.isGuest;
 
     if (otherEntry) {
       entry.athleteId = otherEntry.athleteId;
       entry.firstName = otherEntry.firstName;
       entry.lastName = otherEntry.lastName;
+      entry.isGuest = otherEntry.isGuest;
 
       otherEntry.athleteId = prevId;
       otherEntry.firstName = prevFirstName;
       otherEntry.lastName = prevLastName;
+      otherEntry.isGuest = prevIsGuest;
       return;
     }
 
@@ -394,6 +427,7 @@ export class RaceList implements OnInit {
     entry.athleteId = replacement.id;
     entry.firstName = replacement.firstName;
     entry.lastName = replacement.lastName;
+    entry.isGuest = false;
   }
 
   removeDraftEntry(entry: DraftResultEntry): void {
@@ -498,14 +532,18 @@ export class RaceList implements OnInit {
     const submission: RaceSubmission = {
       raceName: trimmedName,
       startTime: normalizedStartTime,
-      performances: this.draftEntries.map((entry) => ({
-        athleteId: entry.athleteId,
-        laps: entry.laps,
-        totalTimeMillis: entry.totalTimeMillis,
-        relayGroupId: entry.relayGroupId,
-        relayLeg: entry.relayLeg,
-        relayTotalLegs: entry.relayTotalLegs,
-      })),
+      performances: this.draftEntries.map((entry) => {
+        const isGuest = Boolean(entry.isGuest) || entry.athleteId < 0;
+        return {
+          athleteId: isGuest ? null : entry.athleteId,
+          guestName: isGuest ? (this.getDraftEntryFullName(entry) || 'Guest') : null,
+          laps: entry.laps,
+          totalTimeMillis: entry.totalTimeMillis,
+          relayGroupId: entry.relayGroupId,
+          relayLeg: entry.relayLeg,
+          relayTotalLegs: entry.relayTotalLegs,
+        };
+      }),
     };
 
     this.isSavingRace = true;
@@ -558,7 +596,7 @@ export class RaceList implements OnInit {
 
       if (this.filterValue === 'RELAYS' && !hasRelay) return false;
       if (this.filterValue === 'INDIVIDUALS' && !hasIndividual) return false;
-      if (this.filterValue === 'NO_TEAM' && !perfs.some((p) => p.athlete?.team === null)) return false;
+      if (this.filterValue === 'NO_TEAM' && !perfs.some((p) => !p.athlete || p.athlete.team === null)) return false;
       if (this.filterValue.startsWith('TEAM:')) {
         const teamId = this.filterValue.slice(5);
         if (!perfs.some((p) => p.athlete?.team?.id != null && String(p.athlete.team.id) === teamId)) {
@@ -569,7 +607,7 @@ export class RaceList implements OnInit {
       if (query) {
         const nameMatch = race.raceName.toLowerCase().includes(query);
         const athleteMatch = perfs.some((p) =>
-          `${p.athlete?.firstName ?? ''} ${p.athlete?.lastName ?? ''}`.toLowerCase().includes(query)
+          this.getPerfDisplayName(p).toLowerCase().includes(query)
         );
         if (!nameMatch && !athleteMatch) return false;
       }
@@ -678,156 +716,36 @@ export class RaceList implements OnInit {
     return total;
   }
 
-  private csvEscape(value: string): string {
-    if (/[",\n\r]/.test(value)) {
-      return `"${value.replace(/"/g, '""')}"`;
-    }
-    return value;
-  }
-
-  private formatRaceDateShort(raw: string): string {
-    const date = new Date(raw);
-    if (Number.isNaN(date.getTime())) {
-      return raw;
-    }
-    return date.toLocaleString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-    });
-  }
-
-  private slugifyFilename(name: string): string {
-    return name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'race-results';
+  private toExportableRace(race: RaceRecord) {
+    return {
+      raceName: race.raceName,
+      startTime: race.startTime,
+      entries: (race.performances ?? []).map(perf => {
+        const fullName = this.getPerfDisplayName(perf);
+        const spaceIdx = fullName.indexOf(' ');
+        return {
+          firstName: perf.athlete ? perf.athlete.firstName : (spaceIdx === -1 ? fullName : fullName.slice(0, spaceIdx)),
+          lastName: perf.athlete ? perf.athlete.lastName : (spaceIdx === -1 ? '' : fullName.slice(spaceIdx + 1).trim()),
+          teamName: perf.athlete?.team?.name ?? (perf.athlete ? null : 'Guest'),
+          totalTimeMillis: perf.totalTimeMillis,
+          laps: perf.laps ?? [],
+          relayGroupId: perf.relayGroupId,
+          relayLeg: perf.relayLeg,
+          relayTotalLegs: perf.relayTotalLegs,
+        };
+      }),
+    };
   }
 
   onExportRaceCsv(race: RaceRecord, event: Event): void {
     event.stopPropagation();
-
-    const relayGroups = this.getRelayGroups(race);
-    const individuals = this.getIndividualPerformances(race);
-    const allPerfs = [
-      ...relayGroups.flatMap(g => g.entries),
-      ...individuals,
-    ];
-    const maxLaps = allPerfs.reduce((max, p) => Math.max(max, p.laps?.length ?? 0), 0);
-
-    const headers = [
-      'Race Name',
-      'Date',
-      'Type',
-      'Leg',
-      'Athlete',
-      'Team',
-      'Total Time',
-      'Relay Total',
-    ];
-    for (let i = 1; i <= maxLaps; i++) {
-      headers.push(`Lap ${i}`);
-    }
-
-    const formattedDate = this.formatRaceDateShort(race.startTime);
-    const rows: string[][] = [headers];
-
-    for (const group of relayGroups) {
-      const relayTotal = this.formatStopwatch(group.totalTime);
-      for (const perf of group.entries) {
-        const row = [
-          race.raceName,
-          formattedDate,
-          `Relay ${group.groupId}`,
-          `${perf.relayLeg ?? ''} of ${perf.relayTotalLegs ?? group.entries.length}`,
-          `${perf.athlete.firstName} ${perf.athlete.lastName}`,
-          perf.athlete.team ? perf.athlete.team.name : 'No Team',
-          this.formatStopwatch(perf.totalTimeMillis),
-          relayTotal,
-        ];
-        for (let i = 0; i < maxLaps; i++) {
-          row.push(perf.laps?.[i] !== undefined ? this.formatStopwatch(perf.laps[i]) : '');
-        }
-        rows.push(row);
-      }
-    }
-
-    for (const perf of individuals) {
-      const row = [
-        race.raceName,
-        formattedDate,
-        'Individual',
-        '',
-        `${perf.athlete.firstName} ${perf.athlete.lastName}`,
-        perf.athlete.team ? perf.athlete.team.name : 'No Team',
-        this.formatStopwatch(perf.totalTimeMillis),
-        '',
-      ];
-      for (let i = 0; i < maxLaps; i++) {
-        row.push(perf.laps?.[i] !== undefined ? this.formatStopwatch(perf.laps[i]) : '');
-      }
-      rows.push(row);
-    }
-
-    const csvContent = rows
-      .map(row => row.map(cell => this.csvEscape(cell)).join(','))
-      .join('\r\n');
-
-    const dateStamp = race.startTime ? race.startTime.slice(0, 10) : 'results';
-    const filename = `${this.slugifyFilename(race.raceName)}-${dateStamp}.csv`;
-
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-
+    const filename = downloadRaceCsv(this.toExportableRace(race));
     this.feedback.showToast(`Exported ${filename}`, 'success');
   }
 
   async onCopyRaceResults(race: RaceRecord, event: Event): Promise<void> {
     event.stopPropagation();
-
-    const lines: string[] = [
-      `${race.raceName} (${this.formatRaceDateShort(race.startTime)})`,
-    ];
-
-    const relayGroups = this.getRelayGroups(race);
-    const individuals = this.getIndividualPerformances(race);
-
-    for (const group of relayGroups) {
-      lines.push('');
-      lines.push(`Relay ${group.groupId} — ${this.formatStopwatch(group.totalTime)}`);
-      for (const perf of group.entries) {
-        const name = `${perf.athlete.firstName} ${perf.athlete.lastName}`;
-        const total = this.formatStopwatch(perf.totalTimeMillis);
-        const splits = (perf.laps?.length ?? 0) > 1
-          ? ` (${perf.laps.map(l => this.formatStopwatch(l)).join(', ')})`
-          : '';
-        lines.push(`  #${perf.relayLeg} ${name}: ${total}${splits}`);
-      }
-    }
-
-    if (individuals.length > 0) {
-      lines.push('');
-      for (const perf of individuals) {
-        const name = `${perf.athlete.firstName} ${perf.athlete.lastName}`;
-        const team = perf.athlete.team ? ` [${perf.athlete.team.name}]` : '';
-        const total = this.formatStopwatch(perf.totalTimeMillis);
-        const splits = (perf.laps?.length ?? 0) > 1
-          ? ` (${perf.laps.map(l => this.formatStopwatch(l)).join(', ')})`
-          : '';
-        lines.push(`${name}${team}: ${total}${splits}`);
-      }
-    }
-
-    const text = lines.join('\n');
+    const text = formatRaceSummaryText(this.toExportableRace(race));
 
     try {
       await navigator.clipboard.writeText(text);

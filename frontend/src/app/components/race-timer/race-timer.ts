@@ -1,20 +1,26 @@
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { RaceService } from '../../services/race-service';
 import { AthleteService } from '../../services/athlete-service';
 import { UiFeedbackService } from '../../services/ui-feedback-service';
 import { StopwatchPipe } from '../../pipes/stopwatch-pipe';
+import { RaceSetup } from '../race-setup/race-setup';
 import { RaceAthlete } from '../../models/race-athlete';
 import { Athlete } from '../../models/athlete';
 import { RaceSubmission } from '../../models/race-submission';
+import {
+  downloadRaceCsv,
+  formatRaceSummaryText,
+  formatStopwatch as formatStopwatchUtil
+} from '../../utils/race-export';
 
 interface ResultEntry {
   key: number;
   athleteId: number;
   firstName: string;
   lastName: string;
+  teamName?: string | null;
   totalTimeMillis: number;
   laps: number[];
   lapInputs: string[];
@@ -23,11 +29,12 @@ interface ResultEntry {
   relayGroupId?: number;
   relayLeg?: number;
   relayTotalLegs?: number;
+  isQuickTimer?: boolean;
 }
 
 @Component({
   selector: 'app-race-timer',
-  imports: [StopwatchPipe, RouterLink, NgTemplateOutlet, FormsModule],
+  imports: [StopwatchPipe, NgTemplateOutlet, FormsModule, RaceSetup],
   templateUrl: './race-timer.html',
   styleUrl: './race-timer.css',
 })
@@ -53,6 +60,13 @@ export class RaceTimer implements OnInit, OnDestroy {
   isReorderMode: boolean = false;
   draggingCardIndex: number | null = null;
   dropTargetIndex: number | null = null;
+
+  // Quick timer inline rename & quick relay modal state
+  renamingAthleteId: number | null = null;
+  renameInputValue: string = '';
+  isQuickRelayModalOpen: boolean = false;
+  quickRelayLegCount: number = 4;
+  readonly quickRelayLegOptions: number[] = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
   private dragStartClientX: number = 0;
   private dragStartClientY: number = 0;
   private dragDeltaX: number = 0;
@@ -60,9 +74,11 @@ export class RaceTimer implements OnInit, OnDestroy {
   private dragCardRects: DOMRect[] = [];
 
   // Save Race modal state
+  isRosterModalOpen: boolean = false;
   isSaveModalOpen: boolean = false;
   isEditingResults: boolean = false;
   isSavingRace: boolean = false;
+  hasDraftResults: boolean = false;
   raceNameInput: string = '';
   saveErrorMessage: string | null = null;
   saveSuccessMessage: string | null = null;
@@ -179,6 +195,7 @@ export class RaceTimer implements OnInit, OnDestroy {
 
   onStart(id: number): void {
     this.vibrate();
+    this.hasDraftResults = false;
     this.raceService.startAthlete(id);
     this.startLoop();
     this.requestWakeLock();
@@ -186,6 +203,7 @@ export class RaceTimer implements OnInit, OnDestroy {
 
   onStartAll(): void {
     this.vibrate();
+    this.hasDraftResults = false;
     this.raceService.startAll();
     this.startLoop();
     this.requestWakeLock();
@@ -490,6 +508,7 @@ export class RaceTimer implements OnInit, OnDestroy {
       confirmClass: 'btn-info',
     });
     if (confirmed) {
+      this.hasDraftResults = false;
       this.raceService.resetRelay(groupId);
       if (!this.raceService.hasRunningTimer) {
         this.releaseWakeLock();
@@ -523,6 +542,7 @@ export class RaceTimer implements OnInit, OnDestroy {
   }
 
   onResetAthlete(id: number): void {
+    this.hasDraftResults = false;
     this.raceService.resetAthlete(id);
     if (!this.raceService.hasRunningTimer) {
       this.releaseWakeLock();
@@ -537,11 +557,230 @@ export class RaceTimer implements OnInit, OnDestroy {
     });
 
     if (confirmed) {
+      this.hasDraftResults = false;
+      this.resultEntries = [];
       this.raceService.resetAll();
       this.releaseWakeLock();
       this.saveSuccessMessage = null;
       this.feedback.showToast('All timers reset.', 'info');
       this.cdr.detectChanges();
+    }
+  }
+
+  async onClearAll(): Promise<void> {
+    if (this.athletes.length === 0) {
+      return;
+    }
+
+    const confirmed = await this.feedback.confirm(
+      'Remove all timers and athletes from the screen?',
+      {
+        title: 'Clear All Timers',
+        confirmText: 'Clear All',
+        confirmClass: 'btn-danger',
+      }
+    );
+
+    if (confirmed) {
+      this.hasDraftResults = false;
+      this.resultEntries = [];
+      this.isReorderMode = false;
+      this.resetDragState();
+      this.cancelInlineRename();
+      this.raceService.clearRace();
+      this.releaseWakeLock();
+      this.saveSuccessMessage = null;
+      this.feedback.showToast('All timers cleared.', 'info');
+      this.cdr.detectChanges();
+    }
+  }
+
+  openRosterModal(): void {
+    this.isRosterModalOpen = true;
+  }
+
+  closeRosterModal(): void {
+    this.isRosterModalOpen = false;
+  }
+
+  onAddQuickTimer(): void {
+    const added = this.raceService.addQuickTimer();
+    this.feedback.showToast(`Added ${added.firstName}`, 'success', 2000);
+  }
+
+  openQuickRelayModal(): void {
+    this.quickRelayLegCount = 4;
+    this.isQuickRelayModalOpen = true;
+  }
+
+  closeQuickRelayModal(): void {
+    this.isQuickRelayModalOpen = false;
+  }
+
+  adjustQuickRelayLegCount(delta: number): void {
+    const next = this.quickRelayLegCount + delta;
+    if (next >= 2 && next <= 12) {
+      this.quickRelayLegCount = next;
+    }
+  }
+
+  onAddQuickRelay(): void {
+    const count = Math.max(2, Math.min(12, Math.floor(Number(this.quickRelayLegCount) || 4)));
+    const groupId = this.raceService.addQuickRelay(count);
+    this.isQuickRelayModalOpen = false;
+    this.feedback.showToast(`Added Quick Relay ${groupId} (${count} runners)`, 'info', 2000);
+  }
+
+  isQuickRelay(athletes: RaceAthlete[]): boolean {
+    return athletes.length > 0 && athletes.every(a => Boolean(a.isQuickTimer));
+  }
+
+  async onRemoveAthlete(athlete: RaceAthlete, event?: Event): Promise<void> {
+    event?.stopPropagation();
+
+    const name = `${athlete.firstName} ${athlete.lastName}`.trim();
+    if (athlete.hasStarted || athlete.runningTime > 0) {
+      const confirmed = await this.feedback.confirm(
+        `Remove ${name} and discard their recorded time?`,
+        {
+          title: 'Remove Timer',
+          confirmText: 'Remove',
+          confirmClass: 'btn-danger',
+        }
+      );
+      if (!confirmed) {
+        return;
+      }
+    }
+
+    if (this.raceService.removeAthlete(athlete.id)) {
+      this.hasDraftResults = false;
+      if (this.renamingAthleteId === athlete.id) {
+        this.cancelInlineRename();
+      }
+      if (!this.raceService.hasRunningTimer) {
+        this.releaseWakeLock();
+      }
+      this.feedback.showToast(`Removed ${name}.`, 'info', 2000);
+      this.cdr.detectChanges();
+    }
+  }
+
+  async onRemoveRelay(group: { groupId: number; hasStarted: boolean }, event?: Event): Promise<void> {
+    event?.stopPropagation();
+    if (group.hasStarted) {
+      const confirmed = await this.feedback.confirm(
+        `Remove Relay ${group.groupId} and discard its recorded times?`,
+        {
+          title: 'Remove Relay',
+          confirmText: 'Remove',
+          confirmClass: 'btn-danger',
+        }
+      );
+      if (!confirmed) {
+        return;
+      }
+    }
+
+    if (this.raceService.removeRelay(group.groupId)) {
+      this.hasDraftResults = false;
+      if (this.renamingAthleteId !== null && !this.athletes.some(a => a.id === this.renamingAthleteId)) {
+        this.cancelInlineRename();
+      }
+      if (!this.raceService.hasRunningTimer) {
+        this.releaseWakeLock();
+      }
+      this.feedback.showToast(`Removed Relay ${group.groupId}.`, 'info', 2000);
+      this.cdr.detectChanges();
+    }
+  }
+
+  startInlineRename(athlete: RaceAthlete, event?: Event): void {
+    event?.stopPropagation();
+    if (!athlete.isQuickTimer || this.isReorderMode) {
+      return;
+    }
+    this.renamingAthleteId = athlete.id;
+    this.renameInputValue = `${athlete.firstName} ${athlete.lastName}`.trim();
+  }
+
+  commitInlineRename(athlete: RaceAthlete): void {
+    if (this.renamingAthleteId !== athlete.id) {
+      return;
+    }
+    if (this.renameInputValue.trim()) {
+      this.raceService.renameAthlete(athlete.id, this.renameInputValue);
+    }
+    this.renamingAthleteId = null;
+    this.renameInputValue = '';
+  }
+
+  cancelInlineRename(): void {
+    this.renamingAthleteId = null;
+    this.renameInputValue = '';
+  }
+
+  get hasQuickTimersInResults(): boolean {
+    return this.resultEntries.some(entry => Boolean(entry.isQuickTimer) || entry.athleteId < 0);
+  }
+
+  onRenameResultEntry(entry: ResultEntry, value: string): void {
+    const trimmed = value.trim();
+    const spaceIdx = trimmed.indexOf(' ');
+    if (spaceIdx === -1) {
+      entry.firstName = trimmed;
+      entry.lastName = '';
+    } else {
+      entry.firstName = trimmed.slice(0, spaceIdx);
+      entry.lastName = trimmed.slice(spaceIdx + 1).trim();
+    }
+  }
+
+  getResultEntryFullName(entry: ResultEntry): string {
+    return `${entry.firstName} ${entry.lastName}`.trim();
+  }
+
+  onExportResultsCsv(): void {
+    const trimmedName = this.raceNameInput.trim() || 'Race Results';
+    const filename = downloadRaceCsv({
+      raceName: trimmedName,
+      startTime: this.raceStartTimeSnapshot,
+      entries: this.resultEntries.map(entry => ({
+        firstName: entry.firstName,
+        lastName: entry.lastName,
+        teamName: entry.teamName,
+        totalTimeMillis: entry.totalTimeMillis,
+        laps: entry.laps,
+        relayGroupId: entry.relayGroupId,
+        relayLeg: entry.relayLeg,
+        relayTotalLegs: entry.relayTotalLegs,
+      })),
+    });
+    this.feedback.showToast(`Exported ${filename}`, 'success');
+  }
+
+  async onCopyResults(): Promise<void> {
+    const trimmedName = this.raceNameInput.trim() || 'Race Results';
+    const text = formatRaceSummaryText({
+      raceName: trimmedName,
+      startTime: this.raceStartTimeSnapshot,
+      entries: this.resultEntries.map(entry => ({
+        firstName: entry.firstName,
+        lastName: entry.lastName,
+        teamName: entry.teamName,
+        totalTimeMillis: entry.totalTimeMillis,
+        laps: entry.laps,
+        relayGroupId: entry.relayGroupId,
+        relayLeg: entry.relayLeg,
+        relayTotalLegs: entry.relayTotalLegs,
+      })),
+    });
+
+    try {
+      await navigator.clipboard.writeText(text);
+      this.feedback.showToast('Race results copied!', 'success');
+    } catch {
+      this.feedback.showToast('Could not copy results on this browser.', 'danger');
     }
   }
 
@@ -574,6 +813,7 @@ export class RaceTimer implements OnInit, OnDestroy {
         return;
       }
       this.onStopAll();
+      this.hasDraftResults = false;
     } else {
       this.raceService.updateTimes();
     }
@@ -583,33 +823,40 @@ export class RaceTimer implements OnInit, OnDestroy {
     this.rosterLoadError = null;
     this.isEditingResults = false;
     this.isSavingRace = false;
-    this.raceNameInput = this.buildDefaultRaceName();
-    this.raceStartTimeSnapshot = this.raceService.raceStartTimeIso ?? this.getCurrentLocalDateTime();
-    this.nextResultKey = 1;
 
-    this.resultEntries = this.athletes
-      .filter(athlete => athlete.hasStarted || athlete.runningTime > 0)
-      .map(athlete => {
-        const laps = athlete.laps.map(lap => Math.round(lap));
-        if (athlete.currLapTime > 0) {
-          laps.push(Math.round(athlete.currLapTime));
-        }
+    if (!this.hasDraftResults) {
+      this.raceNameInput = this.buildDefaultRaceName();
+      this.raceStartTimeSnapshot = this.raceService.raceStartTimeIso ?? this.getCurrentLocalDateTime();
+      this.nextResultKey = 1;
 
-        return {
-          key: this.nextResultKey++,
-          athleteId: athlete.id,
-          firstName: athlete.firstName,
-          lastName: athlete.lastName,
-          totalTimeMillis: Math.round(athlete.runningTime),
-          laps,
-          lapInputs: laps.map(lap => this.formatStopwatch(lap)),
-          invalidLaps: laps.map(() => false),
-          lapsShowing: false,
-          relayGroupId: athlete.relayGroupId,
-          relayLeg: athlete.relayLeg,
-          relayTotalLegs: athlete.relayTotalLegs
-        };
-      });
+      this.resultEntries = this.athletes
+        .filter(athlete => athlete.hasStarted || athlete.runningTime > 0)
+        .map(athlete => {
+          const laps = athlete.laps.map(lap => Math.round(lap));
+          if (athlete.currLapTime > 0) {
+            laps.push(Math.round(athlete.currLapTime));
+          }
+
+          return {
+            key: this.nextResultKey++,
+            athleteId: athlete.id,
+            firstName: athlete.firstName,
+            lastName: athlete.lastName,
+            teamName: athlete.team?.name ?? null,
+            totalTimeMillis: Math.round(athlete.runningTime),
+            laps,
+            lapInputs: laps.map(lap => this.formatStopwatch(lap)),
+            invalidLaps: laps.map(() => false),
+            lapsShowing: false,
+            relayGroupId: athlete.relayGroupId,
+            relayLeg: athlete.relayLeg,
+            relayTotalLegs: athlete.relayTotalLegs,
+            isQuickTimer: athlete.isQuickTimer
+          };
+        });
+
+      this.hasDraftResults = true;
+    }
 
     this.isSaveModalOpen = true;
     this.loadRosterForSwap();
@@ -710,16 +957,22 @@ export class RaceTimer implements OnInit, OnDestroy {
     const prevId = entry.athleteId;
     const prevFirstName = entry.firstName;
     const prevLastName = entry.lastName;
+    const prevTeamName = entry.teamName ?? null;
+    const prevIsQuickTimer = entry.isQuickTimer;
 
     if (otherEntry) {
       // Swap the two athletes' slots while keeping each slot's time, laps, and relay leg intact
       entry.athleteId = otherEntry.athleteId;
       entry.firstName = otherEntry.firstName;
       entry.lastName = otherEntry.lastName;
+      entry.teamName = otherEntry.teamName ?? null;
+      entry.isQuickTimer = otherEntry.isQuickTimer;
 
       otherEntry.athleteId = prevId;
       otherEntry.firstName = prevFirstName;
       otherEntry.lastName = prevLastName;
+      otherEntry.teamName = prevTeamName;
+      otherEntry.isQuickTimer = prevIsQuickTimer;
       return;
     }
 
@@ -730,6 +983,8 @@ export class RaceTimer implements OnInit, OnDestroy {
     entry.athleteId = replacement.id;
     entry.firstName = replacement.firstName;
     entry.lastName = replacement.lastName;
+    entry.teamName = replacement.team?.name ?? null;
+    entry.isQuickTimer = false;
   }
 
   closeSaveModal(): void {
@@ -746,20 +1001,7 @@ export class RaceTimer implements OnInit, OnDestroy {
   }
 
   private formatStopwatch(ms: number): string {
-    const safe = Math.max(0, Math.round(ms));
-    const hundredths = Math.floor((safe % 1000) / 10);
-    const seconds = Math.floor((safe / 1000) % 60);
-    const minutes = Math.floor((safe / (1000 * 60)) % 60);
-    const hours = Math.floor(safe / (1000 * 60 * 60));
-
-    const m = minutes.toString().padStart(2, '0');
-    const s = seconds.toString().padStart(2, '0');
-    const cs = hundredths.toString().padStart(2, '0');
-
-    if (hours >= 1) {
-      return `${hours.toString().padStart(2, '0')}:${m}:${s}.${cs}`;
-    }
-    return `${m}:${s}.${cs}`;
+    return formatStopwatchUtil(ms);
   }
 
   private parseStopwatch(raw: string): number | null {
@@ -848,14 +1090,18 @@ export class RaceTimer implements OnInit, OnDestroy {
     const submission: RaceSubmission = {
       raceName: trimmedName,
       startTime: this.raceStartTimeSnapshot,
-      performances: this.resultEntries.map(entry => ({
-        athleteId: entry.athleteId,
-        laps: entry.laps,
-        totalTimeMillis: entry.totalTimeMillis,
-        relayGroupId: entry.relayGroupId,
-        relayLeg: entry.relayLeg,
-        relayTotalLegs: entry.relayTotalLegs
-      }))
+      performances: this.resultEntries.map(entry => {
+        const isGuest = Boolean(entry.isQuickTimer) || entry.athleteId < 0;
+        return {
+          athleteId: isGuest ? null : entry.athleteId,
+          guestName: isGuest ? (this.getResultEntryFullName(entry) || 'Guest') : null,
+          laps: entry.laps,
+          totalTimeMillis: entry.totalTimeMillis,
+          relayGroupId: entry.relayGroupId,
+          relayLeg: entry.relayLeg,
+          relayTotalLegs: entry.relayTotalLegs
+        };
+      })
     };
 
     this.isSavingRace = true;
@@ -866,6 +1112,8 @@ export class RaceTimer implements OnInit, OnDestroy {
         this.isSavingRace = false;
         this.isSaveModalOpen = false;
         this.isEditingResults = false;
+        this.hasDraftResults = false;
+        this.resultEntries = [];
         this.saveSuccessMessage = null;
         this.feedback.showToast(`Race "${trimmedName}" saved!`, 'success');
         this.cdr.detectChanges();
