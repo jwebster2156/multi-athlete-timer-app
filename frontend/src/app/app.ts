@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, HostListener, signal } from '@angular/core';
 import { RouterModule, RouterOutlet } from '@angular/router';
 import { UiFeedback } from './components/ui-feedback/ui-feedback';
 import { AuthModal } from './components/auth-modal/auth-modal';
@@ -16,6 +16,7 @@ import { UiFeedbackService } from './services/ui-feedback-service';
 })
 export class App {
   protected readonly title = signal('frontend');
+  isMenuOpen = signal<boolean>(false);
 
   constructor(
     public auth: AuthService,
@@ -25,7 +26,29 @@ export class App {
     private feedback: UiFeedbackService
   ) {}
 
+  toggleMenu(event: Event): void {
+    event.stopPropagation();
+    this.isMenuOpen.update((v) => !v);
+  }
+
+  closeMenu(): void {
+    this.isMenuOpen.set(false);
+  }
+
+  @HostListener('document:click')
+  onDocumentClick(): void {
+    if (this.isMenuOpen()) {
+      this.closeMenu();
+    }
+  }
+
+  openSignIn(): void {
+    this.closeMenu();
+    this.auth.openAuthModal();
+  }
+
   async onSignOut(): Promise<void> {
+    this.closeMenu();
     await this.auth.signOut();
     this.athleteService.clearCache();
     this.teamService.clearCache();

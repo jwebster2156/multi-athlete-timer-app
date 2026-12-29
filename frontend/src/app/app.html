@@ -15,7 +15,7 @@
 
         
 
-        <div class="d-flex flex-wrap gap-1 gap-sm-2" role="group" aria-label="Main Navigation">
+        <div class="d-flex align-items-center gap-1 gap-sm-2" role="group" aria-label="Main Navigation">
             <a routerLink="/athlete-roster" 
                routerLinkActive="btn-success active" 
                [routerLinkActiveOptions]="{exact: true}"
@@ -35,22 +35,45 @@
                Races
             </a>
 
-            @if (auth.isInitialized()) {
-                @if (auth.user()) {
-                    <button type="button"
-                            (click)="onSignOut()"
-                            [title]="'Signed in as ' + auth.user()?.email"
-                            class="btn btn-sm btn-outline-secondary text-light px-2 px-sm-3 py-1 text-nowrap shadow-sm">
-                        Sign Out
-                    </button>
-                } @else {
-                    <button type="button"
-                            (click)="auth.openAuthModal()"
-                            class="btn btn-sm btn-light fw-semibold px-2 px-sm-3 py-1 text-nowrap shadow-sm">
-                        Sign In
-                    </button>
+            <div class="position-relative" (click)="$event.stopPropagation()">
+                <button type="button"
+                        (click)="toggleMenu($event)"
+                        [attr.aria-expanded]="isMenuOpen()"
+                        aria-label="Account and menu"
+                        class="btn btn-sm btn-outline-secondary text-light px-2 py-1 shadow-sm nav-menu-btn">
+                    ⋮
+                </button>
+
+                @if (isMenuOpen()) {
+                    <div class="nav-menu-dropdown card bg-dark text-white border-secondary shadow-lg">
+                        <div class="list-group list-group-flush rounded">
+                            @if (auth.isInitialized()) {
+                                @if (auth.user()) {
+                                    <div class="list-group-item bg-dark text-white-50 border-secondary small text-truncate py-2 px-3">
+                                        {{ auth.user()?.email }}
+                                    </div>
+                                    <button type="button"
+                                            (click)="onSignOut()"
+                                            class="list-group-item list-group-item-action bg-dark text-danger border-secondary small fw-semibold py-2 px-3 text-start">
+                                        Sign Out
+                                    </button>
+                                } @else {
+                                    <button type="button"
+                                            (click)="openSignIn()"
+                                            class="list-group-item list-group-item-action bg-dark text-success border-secondary small fw-semibold py-2 px-3 text-start">
+                                        Sign In / Create Account
+                                    </button>
+                                }
+                            }
+                            <a routerLink="/privacy"
+                               (click)="closeMenu()"
+                               class="list-group-item list-group-item-action bg-dark text-light border-0 small py-2 px-3">
+                                Privacy Policy
+                            </a>
+                        </div>
+                    </div>
                 }
-            }
+            </div>
         </div>
 
     </div>
