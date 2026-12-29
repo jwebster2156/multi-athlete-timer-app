@@ -1,3 +1,26 @@
+.nav-menu-anchor {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.75rem;
+  z-index: 1045;
+}
+
+.nav-links-group {
+  width: 100%;
+}
+
+@media (min-width: 992px) {
+  .nav-menu-anchor {
+    position: relative;
+    top: auto;
+    right: auto;
+  }
+
+  .nav-links-group {
+    width: auto;
+  }
+}
+
 .nav-menu-btn {
   min-width: 2rem;
   font-size: 1.05rem;

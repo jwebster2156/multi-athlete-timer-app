@@ -1,7 +1,7 @@
 <nav class="navbar navbar-dark bg-dark border-bottom border-secondary shadow-sm mb-2 py-2">
-    <div class="container d-flex justify-content-between align-items-center gap-2">
+    <div class="container position-relative d-flex flex-wrap justify-content-between align-items-center gap-2">
         
-        <a class="navbar-brand fw-bold d-flex align-items-stretch gap-2 py-1" routerLink="/">
+        <a class="navbar-brand fw-bold d-flex align-items-stretch gap-2 py-1 pe-5 pe-lg-0 me-0" routerLink="/">
             <div class="bg-danger rounded flex-shrink-0" style="width: 4px;"></div>
             <div class="d-flex flex-column justify-content-center gap-1" style="line-height: 1.05;">
                 <span class="fs-3 tracking-tight">
@@ -15,7 +15,7 @@
 
         
 
-        <div class="d-flex align-items-center gap-1 gap-sm-2" role="group" aria-label="Main Navigation">
+        <div class="nav-links-group d-flex align-items-center gap-1 gap-sm-2" role="group" aria-label="Main Navigation">
             <a routerLink="/athlete-roster" 
                routerLinkActive="btn-success active" 
                [routerLinkActiveOptions]="{exact: true}"
@@ -35,7 +35,7 @@
                Races
             </a>
 
-            <div class="position-relative" (click)="$event.stopPropagation()">
+            <div class="nav-menu-anchor" (click)="$event.stopPropagation()">
                 <button type="button"
                         (click)="toggleMenu($event)"
                         [attr.aria-expanded]="isMenuOpen()"
