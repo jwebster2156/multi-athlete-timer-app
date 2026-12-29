@@ -134,10 +134,10 @@
                     <div class="d-flex flex-column align-items-center justify-content-center gap-1 text-white-50 py-4 text-center">
                         <div class="d-flex align-items-center gap-2">
                             <div class="spinner-border spinner-border-sm text-info" role="status" aria-hidden="true"></div>
-                            <span class="small">{{ serverStatus.isWakingUp() ? 'Waking up server…' : 'Loading roster…' }}</span>
+                            <span class="small">{{ serverStatus.isWakingUp() ? 'Still loading…' : 'Loading roster…' }}</span>
                         </div>
                         @if (serverStatus.isWakingUp()) {
-                            <span class="small text-white-50">This can take up to 30 seconds on the first load.</span>
+                            <span class="small text-white-50">This may take a bit longer — the server might be waking up.</span>
                         }
                     </div>
                 }
