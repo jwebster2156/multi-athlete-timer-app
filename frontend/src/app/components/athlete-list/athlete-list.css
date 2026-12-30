@@ -54,6 +54,15 @@
     color: inherit !important;
 }
 
+.roster-header-actions {
+    width: 100%;
+}
+
+.roster-header-actions > .roster-header-btn,
+.roster-header-actions > .roster-add-anchor {
+    flex: 1 1 0;
+}
+
 .roster-add-anchor {
     position: relative;
 }
@@ -62,8 +71,28 @@
     position: absolute;
     top: calc(100% + 0.35rem);
     right: 0;
-    min-width: 160px;
+    min-width: 100%;
+    width: max-content;
     z-index: 1040;
+}
+
+@media (min-width: 576px) {
+    .roster-header-actions {
+        width: auto;
+    }
+
+    .roster-header-actions > .roster-header-btn,
+    .roster-header-actions > .roster-add-anchor {
+        flex: 0 0 auto;
+    }
+
+    .roster-header-btn {
+        min-width: 5.5rem;
+    }
+
+    .roster-add-dropdown {
+        min-width: 160px;
+    }
 }
 
 .roster-add-dropdown .list-group-item-action:hover,

@@ -3,7 +3,7 @@
         <div class="col-lg-auto col-md-auto">
 
             <div class="d-flex gap-3 justify-content-between align-items-center mb-2">
-                <h2 class="display-5 fw-bold mb-0">Races</h2>
+                <h2 class="fs-2 fw-bold page-title mb-0">Races</h2>
                 @if (auth.user()) {
                     <div class="d-flex flex-column gap-1" style="min-width: 120px;">
                         <button (click)="openAddRaceModal()" class="btn btn-sm btn-outline-success w-100">+ Add Race</button>
@@ -276,7 +276,12 @@
                             }
                         </div>
                     } @else {
-                        <h6 class="mt-2 text-light">No saved races yet! Save a race from the Timer page to see it here.</h6>
+                        <div class="card bg-dark text-white border-secondary text-center p-4 mt-2">
+                            <h5 class="fw-bold mb-2">No saved races yet</h5>
+                            <p class="text-white-50 small mb-0">
+                                Save a race from the <strong class="text-light">Timer</strong> page, or add one manually using <strong class="text-light">+ Add Race</strong>.
+                            </p>
+                        </div>
                     }
                 }
             </div>
