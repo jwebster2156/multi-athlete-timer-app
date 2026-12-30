@@ -70,61 +70,67 @@
                             </button>
                         </div>
 
-                        @if (editingTeamId !== null) {
-                            <label class="form-label small text-white-50 mb-1">Rename team</label>
-                            <form (ngSubmit)="onSaveTeam()" class="d-flex gap-2 align-items-center">
-                                <label class="team-color-swatch"
-                                       [style.background-color]="teamColorInput"
-                                       title="Choose team color">
-                                    <input type="color"
-                                           [(ngModel)]="teamColorInput"
-                                           name="renameTeamColor"
-                                           aria-label="Team color">
-                                </label>
-                                <input type="text"
-                                       [(ngModel)]="teamNameInput"
-                                       name="renameTeamInput"
-                                       placeholder="Team name"
-                                       maxlength="50"
-                                       class="form-control form-control-sm">
-                                <button type="submit"
-                                        [disabled]="!teamNameInput.trim()"
-                                        class="btn btn-sm btn-warning fw-bold text-nowrap">
-                                    Save
-                                </button>
-                                <button type="button"
-                                        (click)="onCancelTeamEdit()"
-                                        class="btn btn-sm btn-outline-secondary text-light text-nowrap">
-                                    Cancel
-                                </button>
-                            </form>
+                        @if (teams.length === 0) {
+                            <div class="text-white-50 small py-1 mb-2">No teams yet — add one below.</div>
                         } @else {
-                            <div class="d-flex gap-2">
-                                <select [(ngModel)]="selectedTeamId"
-                                        name="selectedTeam"
-                                        class="form-select form-select-sm">
-                                    <option value="">Select a team...</option>
-                                    @for (team of teams; track team.id) {
-                                        <option [value]="team.id">{{ team.name }}</option>
+                            <div class="d-flex flex-column gap-2 mb-2">
+                                @for (team of teams; track team.id) {
+                                    @if (editingTeamId === team.id) {
+                                        <form (ngSubmit)="onSaveTeam()" class="d-flex gap-2 align-items-center">
+                                            <label class="team-color-swatch"
+                                                   [style.background-color]="teamColorInput"
+                                                   title="Choose team color">
+                                                <input type="color"
+                                                       [(ngModel)]="teamColorInput"
+                                                       name="renameTeamColor"
+                                                       aria-label="Team color">
+                                            </label>
+                                            <input type="text"
+                                                   [(ngModel)]="teamNameInput"
+                                                   name="renameTeamInput"
+                                                   placeholder="Team name"
+                                                   maxlength="50"
+                                                   class="form-control form-control-sm">
+                                            <button type="submit"
+                                                    [disabled]="!teamNameInput.trim()"
+                                                    class="btn btn-sm btn-warning fw-bold text-nowrap">
+                                                Save
+                                            </button>
+                                            <button type="button"
+                                                    (click)="onCancelTeamEdit()"
+                                                    class="btn btn-sm btn-outline-secondary text-light text-nowrap">
+                                                Cancel
+                                            </button>
+                                        </form>
+                                    } @else {
+                                        <div class="d-flex justify-content-between align-items-center gap-2 border border-secondary border-opacity-50 rounded px-2 py-1">
+                                            <div class="d-flex align-items-center gap-2 min-w-0">
+                                                <span class="rounded-circle flex-shrink-0"
+                                                      [style.background-color]="team.color || '#0d6efd'"
+                                                      style="width: 14px; height: 14px; border: 1px solid rgba(255,255,255,0.4);"></span>
+                                                <span class="fw-semibold text-white text-truncate small">{{ team.name }}</span>
+                                            </div>
+                                            <div class="d-flex gap-1 flex-shrink-0">
+                                                <button type="button"
+                                                        (click)="onEditTeam(team)"
+                                                        class="btn btn-sm btn-outline-warning py-0 px-2">
+                                                    Edit
+                                                </button>
+                                                <button type="button"
+                                                        (click)="onDeleteTeam(team)"
+                                                        class="btn btn-sm btn-outline-danger py-0 px-2">
+                                                    Delete
+                                                </button>
+                                            </div>
+                                        </div>
                                     }
-                                </select>
-                                @if (selectedTeam) {
-                                    <button type="button"
-                                            (click)="onEditSelectedTeam()"
-                                            class="btn btn-sm btn-warning text-nowrap">
-                                        Edit
-                                    </button>
-                                    <button type="button"
-                                            (click)="onDeleteSelectedTeam()"
-                                            class="btn btn-sm btn-danger text-nowrap">
-                                        Delete
-                                    </button>
                                 }
                             </div>
+                        }
 
+                        @if (editingTeamId === null) {
                             <hr class="border-secondary my-2">
 
-                            <label class="form-label small text-white-50 mb-1">Create new team</label>
                             <form (ngSubmit)="onSaveTeam()" class="d-flex gap-2 align-items-center">
                                 <label class="team-color-swatch"
                                        [style.background-color]="teamColorInput"

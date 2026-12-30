@@ -259,15 +259,21 @@ export class AthleteList implements OnInit {
     }
   }
 
-  onEditSelectedTeam(): void {
-    const team = this.selectedTeam;
-    if (!team || team.id == null) {
+  onEditTeam(team: Team): void {
+    if (team.id == null) {
       return;
     }
     this.teamErrorMessage = null;
     this.editingTeamId = team.id;
     this.teamNameInput = team.name;
     this.teamColorInput = team.color || '#0d6efd';
+  }
+
+  onEditSelectedTeam(): void {
+    const team = this.selectedTeam;
+    if (team) {
+      this.onEditTeam(team);
+    }
   }
 
   onCancelTeamEdit(): void {
@@ -278,9 +284,8 @@ export class AthleteList implements OnInit {
     this.teamErrorMessage = null;
   }
 
-  async onDeleteSelectedTeam(): Promise<void> {
-    const team = this.selectedTeam;
-    if (!team || team.id == null) {
+  async onDeleteTeam(team: Team): Promise<void> {
+    if (team.id == null) {
       return;
     }
 
