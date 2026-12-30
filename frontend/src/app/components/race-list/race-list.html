@@ -405,13 +405,7 @@
                 }
             </div>
 
-            <div class="card-footer border-secondary d-flex justify-content-end gap-2 py-2 px-3">
-                <button type="button"
-                        (click)="closeAddRaceModal()"
-                        [disabled]="isSavingRace"
-                        class="btn btn-outline-secondary text-light">
-                    Cancel
-                </button>
+            <div class="card-footer border-secondary d-flex justify-content-end py-2 px-3">
                 <button type="button"
                         (click)="onSaveDraftRace()"
                         [disabled]="isSavingRace || draftEntries.length === 0 || !draftRaceName.trim() || !draftStartTime || hasInvalidDraftTimes"

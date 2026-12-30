@@ -4,6 +4,7 @@ import { Observable, tap } from 'rxjs';
 import { Athlete } from '../models/athlete';
 import { AthletePerformance } from '../models/athlete-performance';
 import { environment } from '../../environments/environment';
+import { RosterImportResult, RosterImportRow } from '../utils/roster-import';
 
 @Injectable({
   providedIn: 'root',
@@ -35,6 +36,10 @@ export class AthleteService {
 
   addAthlete(athlete: Athlete): Observable<Athlete> {
     return this.http.post<Athlete>(this.apiUrl, athlete);
+  }
+
+  importAthletes(rows: RosterImportRow[]): Observable<RosterImportResult> {
+    return this.http.post<RosterImportResult>(`${this.apiUrl}/import`, rows);
   }
 
   deleteAthleteById(id: number): Observable<void> {

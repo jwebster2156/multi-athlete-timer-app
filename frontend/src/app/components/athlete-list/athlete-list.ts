@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, effect, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, effect, HostListener, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Athlete } from '../../models/athlete';
@@ -21,6 +21,16 @@ import {
   formatSortSummary,
   getDefaultSortRules
 } from '../../utils/athlete-filter-sort';
+import {
+  ImportColumnRole,
+  MAX_IMPORT_ROWS,
+  ParsedTable,
+  PreviewImportRow,
+  buildImportPreview,
+  downloadRosterTemplateCsv,
+  getNewTeamNames,
+  parseRosterInput,
+} from '../../utils/roster-import';
 
 @Component({
   selector: 'app-athlete-list',
@@ -36,6 +46,7 @@ export class AthleteList implements OnInit {
   errorMessage: string | null = null;
   teamErrorMessage: string | null = null;
   isAddFormVisible: boolean = false;
+  isAddMenuOpen: boolean = false;
   isTeamPanelVisible: boolean = false;
   selectedTeamId: string = '';
   editingTeamId: number | null = null;
@@ -52,6 +63,19 @@ export class AthleteList implements OnInit {
   expandedHistoryLapIds = new Set<number>();
   expandedHistoryRelayIds = new Set<number>();
   expandedRelayLegLapIds = new Set<number>();
+
+  // CSV roster import modal state
+  isImportModalOpen: boolean = false;
+  importRawText: string = '';
+  importFileName: string | null = null;
+  importParsed: ParsedTable | null = null;
+  importHasHeader: boolean = false;
+  importMapping: ImportColumnRole[] = [];
+  importPreviewRows: PreviewImportRow[] = [];
+  importError: string | null = null;
+  isImporting: boolean = false;
+  private importBackdropMouseDown: boolean = false;
+  readonly maxImportRows = MAX_IMPORT_ROWS;
 
   private readonly relayBadgeClasses = [
     'bg-info text-dark',
@@ -417,6 +441,255 @@ export class AthleteList implements OnInit {
       total += laps[i];
     }
     return total;
+  }
+
+  // --- CSV Roster Import ---
+
+  toggleAddMenu(event: Event): void {
+    event.stopPropagation();
+    this.isAddMenuOpen = !this.isAddMenuOpen;
+  }
+
+  closeAddMenu(): void {
+    this.isAddMenuOpen = false;
+  }
+
+  @HostListener('document:click')
+  onDocumentClick(): void {
+    if (this.isAddMenuOpen) {
+      this.isAddMenuOpen = false;
+    }
+  }
+
+  onSelectNewAthlete(): void {
+    this.closeAddMenu();
+    if (!this.isAddFormVisible) {
+      this.toggleAddForm();
+    }
+  }
+
+  onSelectImportCsv(): void {
+    this.closeAddMenu();
+    this.openImportModal();
+  }
+
+  openImportModal(): void {
+    this.isImportModalOpen = true;
+    this.resetImportState();
+  }
+
+  closeImportModal(): void {
+    if (this.isImporting) {
+      return;
+    }
+    this.isImportModalOpen = false;
+    this.resetImportState();
+  }
+
+  onImportBackdropMouseDown(event: MouseEvent): void {
+    this.importBackdropMouseDown = event.target === event.currentTarget;
+  }
+
+  onImportBackdropClick(event: MouseEvent): void {
+    if (this.importBackdropMouseDown && event.target === event.currentTarget) {
+      this.closeImportModal();
+    }
+    this.importBackdropMouseDown = false;
+  }
+
+  private resetImportState(): void {
+    this.importRawText = '';
+    this.importFileName = null;
+    this.importParsed = null;
+    this.importHasHeader = false;
+    this.importMapping = [];
+    this.importPreviewRows = [];
+    this.importError = null;
+    this.isImporting = false;
+  }
+
+  onDownloadTemplate(): void {
+    downloadRosterTemplateCsv();
+  }
+
+  onImportFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) {
+      return;
+    }
+    this.importFileName = file.name;
+    this.importError = null;
+    const reader = new FileReader();
+    reader.onload = () => {
+      this.importRawText = typeof reader.result === 'string' ? reader.result : '';
+      this.parseCurrentImportInput();
+      this.cdr.detectChanges();
+    };
+    reader.onerror = () => {
+      this.importError = "Couldn't read that file. Please try another CSV or paste your rows.";
+      this.cdr.detectChanges();
+    };
+    reader.readAsText(file);
+    input.value = '';
+  }
+
+  onImportTextChange(value: string): void {
+    this.importRawText = value;
+    this.importFileName = null;
+    this.parseCurrentImportInput();
+  }
+
+  private parseCurrentImportInput(): void {
+    this.importError = null;
+    if (!this.importRawText.trim()) {
+      this.importParsed = null;
+      this.importMapping = [];
+      this.importPreviewRows = [];
+      return;
+    }
+
+    const parsed = parseRosterInput(this.importRawText);
+    if (parsed.rows.length === 0) {
+      this.importParsed = null;
+      this.importMapping = [];
+      this.importPreviewRows = [];
+      return;
+    }
+
+    this.importParsed = parsed;
+    this.importHasHeader = parsed.hasHeader;
+    this.importMapping = [...parsed.suggestedMapping];
+    this.rebuildImportPreview();
+  }
+
+  onToggleImportHeader(): void {
+    this.rebuildImportPreview();
+  }
+
+  onImportColumnRoleChange(colIndex: number, role: ImportColumnRole): void {
+    this.importMapping = this.importMapping.map((current, idx) => {
+      if (idx === colIndex) {
+        return role;
+      }
+      if (role !== 'ignore' && current === role) {
+        return 'ignore';
+      }
+      return current;
+    });
+    this.rebuildImportPreview();
+  }
+
+  private get activeImportHeaders(): string[] {
+    if (!this.importParsed) {
+      return [];
+    }
+    if (this.importHasHeader) {
+      return this.importParsed.rows[0];
+    }
+    return Array.from({ length: this.importParsed.columnCount }, (_, i) => `Column ${i + 1}`);
+  }
+
+  get importColumnHeaders(): string[] {
+    return this.activeImportHeaders;
+  }
+
+  get importSampleRow(): string[] {
+    if (!this.importParsed) {
+      return [];
+    }
+    const dataRows = this.importHasHeader ? this.importParsed.rows.slice(1) : this.importParsed.rows;
+    return dataRows[0] ?? [];
+  }
+
+  private rebuildImportPreview(): void {
+    if (!this.importParsed) {
+      this.importPreviewRows = [];
+      return;
+    }
+    const dataRows = this.importHasHeader ? this.importParsed.rows.slice(1) : this.importParsed.rows;
+    if (dataRows.length > this.maxImportRows) {
+      this.importError = `Showing all ${dataRows.length} rows — you can import up to ${this.maxImportRows} athletes at a time.`;
+    } else {
+      this.importError = null;
+    }
+    this.importPreviewRows = buildImportPreview(dataRows, this.importMapping, this.athletes);
+  }
+
+  get importReadyCount(): number {
+    return this.importPreviewRows.filter((r) => r.status === 'ready').length;
+  }
+
+  get importDuplicateCount(): number {
+    return this.importPreviewRows.filter((r) => r.status === 'duplicate').length;
+  }
+
+  get importInvalidCount(): number {
+    return this.importPreviewRows.filter((r) => r.status === 'invalid').length;
+  }
+
+  get importSelectedRows(): PreviewImportRow[] {
+    return this.importPreviewRows.filter((r) => r.selected && r.status === 'ready');
+  }
+
+  get importNewTeams(): string[] {
+    return getNewTeamNames(this.importPreviewRows, this.teams);
+  }
+
+  get canSubmitImport(): boolean {
+    const selectedCount = this.importSelectedRows.length;
+    return !this.isImporting && selectedCount > 0 && selectedCount <= this.maxImportRows;
+  }
+
+  onConfirmImport(): void {
+    const selected = this.importSelectedRows;
+    if (selected.length === 0) {
+      return;
+    }
+    if (selected.length > this.maxImportRows) {
+      this.importError = `Please select ${this.maxImportRows} or fewer athletes to import at once.`;
+      return;
+    }
+
+    this.isImporting = true;
+    this.importError = null;
+
+    const payload = selected.map((r) => ({
+      firstName: r.firstName,
+      lastName: r.lastName,
+      teamName: r.teamName,
+    }));
+
+    this.athleteService.importAthletes(payload).subscribe({
+      next: (result) => {
+        this.athletes = result.athletes;
+        this.teams = result.teams;
+        this.athleteService.cachedAthletes = result.athletes;
+        this.teamService.cachedTeams = result.teams;
+        this.isImporting = false;
+        this.isImportModalOpen = false;
+        this.resetImportState();
+
+        const parts = [`Imported ${result.importedCount} ${result.importedCount === 1 ? 'athlete' : 'athletes'}`];
+        if (result.createdTeamsCount > 0) {
+          parts.push(`${result.createdTeamsCount} new ${result.createdTeamsCount === 1 ? 'team' : 'teams'}`);
+        }
+        if (result.skippedCount > 0) {
+          parts.push(`${result.skippedCount} skipped`);
+        }
+        this.feedback.showToast(`${parts.join(' · ')}.`, 'success', 4000);
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error('Error importing roster', err);
+        this.isImporting = false;
+        this.importError = err?.error?.message
+          || ((typeof navigator !== 'undefined' && !navigator.onLine)
+            ? "You're offline. Connect to the internet to import athletes."
+            : "Couldn't import athletes right now. Please try again.");
+        this.cdr.detectChanges();
+      },
+    });
   }
 
 }

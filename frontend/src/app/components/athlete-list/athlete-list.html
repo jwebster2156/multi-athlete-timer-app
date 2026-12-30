@@ -2,16 +2,44 @@
     <div class="row justify-content-center">
         <div class="col-lg-auto col-md-auto">
 
-            <div class="d-flex gap-3 justify-content-between align-items-center mb-2">
+            <div class="d-flex gap-2 justify-content-between align-items-center mb-2">
                 <h2 class="display-5 fw-bold mb-0">Athlete Roster</h2>
                 @if (auth.user()) {
-                    <div class="d-flex flex-column gap-1" style="min-width: 120px;">
-                        @if (!isAddFormVisible) {
-                            <button (click)="toggleAddForm()" class="btn btn-sm btn-outline-success w-100">+ New Athlete</button>
-                        }
-                        <button (click)="toggleTeamPanel()" class="btn btn-sm btn-outline-info w-100">
-                            {{ isTeamPanelVisible ? 'Hide Teams' : 'Manage Teams' }}
+                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                        <button type="button"
+                                (click)="toggleTeamPanel()"
+                                class="btn btn-sm btn-outline-info text-nowrap d-inline-flex align-items-center justify-content-center"
+                                style="min-width: 5.5rem;">
+                            Teams
                         </button>
+
+                        <div class="roster-add-anchor" (click)="$event.stopPropagation()">
+                            <button type="button"
+                                    (click)="toggleAddMenu($event)"
+                                    [attr.aria-expanded]="isAddMenuOpen"
+                                    class="btn btn-sm btn-outline-success fw-semibold text-nowrap d-inline-flex align-items-center justify-content-center gap-1"
+                                    style="min-width: 5.5rem;">
+                                <span>+ Add</span>
+                                <span style="font-size: 0.85rem; line-height: 1;">▾</span>
+                            </button>
+
+                            @if (isAddMenuOpen) {
+                                <div class="roster-add-dropdown card bg-dark text-white border-secondary shadow-lg">
+                                    <div class="list-group list-group-flush rounded">
+                                        <button type="button"
+                                                (click)="onSelectNewAthlete()"
+                                                class="list-group-item list-group-item-action bg-dark text-success border-secondary small fw-semibold py-2 px-3 text-start">
+                                            + New Athlete
+                                        </button>
+                                        <button type="button"
+                                                (click)="onSelectImportCsv()"
+                                                class="list-group-item list-group-item-action bg-dark text-light border-0 small fw-semibold py-2 px-3 text-start">
+                                            Import Roster
+                                        </button>
+                                    </div>
+                                </div>
+                            }
+                        </div>
                     </div>
                 }
             </div>
@@ -35,7 +63,14 @@
 
                 @if (isTeamPanelVisible && auth.user()) {
                     <div class="card p-3 mb-3 shadow-sm border-info">
-                        <h6 class="fw-bold text-info mb-2">Manage Teams</h6>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="fw-bold text-info mb-0">Manage Teams</h6>
+                            <button type="button"
+                                    class="btn-close btn-close-white btn-sm"
+                                    (click)="toggleTeamPanel()"
+                                    aria-label="Close Manage Teams">
+                            </button>
+                        </div>
 
                         @if (editingTeamId !== null) {
                             <label class="form-label small text-white-50 mb-1">Rename team</label>
@@ -382,6 +417,184 @@
                         (click)="closeHistoryModal()"
                         class="btn btn-sm btn-outline-secondary text-light px-3">
                     Close
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@if (isImportModalOpen) {
+    <div class="history-modal-backdrop p-2 p-md-4"
+         (mousedown)="onImportBackdropMouseDown($event)"
+         (click)="onImportBackdropClick($event)">
+        <div class="card bg-dark text-white border-secondary shadow-lg history-modal-card"
+             style="max-width: 680px;"
+             (click)="$event.stopPropagation()">
+            <div class="card-header border-secondary d-flex justify-content-between align-items-center py-2 px-3">
+                <h5 class="mb-0 fw-bold">Import Roster (CSV)</h5>
+                <button type="button"
+                        class="btn-close btn-close-white"
+                        (click)="closeImportModal()"
+                        [disabled]="isImporting"
+                        aria-label="Close">
+                </button>
+            </div>
+
+            <div class="card-body p-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <span class="text-white-50 small">
+                        Upload a <code class="text-info">.csv</code> file or paste rows from Excel / Google Sheets.
+                    </span>
+                    <button type="button"
+                            (click)="onDownloadTemplate()"
+                            class="btn btn-link btn-sm text-info p-0 text-decoration-none">
+                        Download template
+                    </button>
+                </div>
+
+                <div class="mb-2">
+                    <input type="file"
+                           accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values"
+                           (change)="onImportFileSelected($event)"
+                           [disabled]="isImporting"
+                           aria-label="Upload CSV file"
+                           class="form-control form-control-sm bg-dark text-light border-secondary">
+                    @if (importFileName) {
+                        <div class="small text-success mt-1">Loaded: {{ importFileName }}</div>
+                    }
+                </div>
+
+                <div class="mb-3">
+                    <textarea [ngModel]="importRawText"
+                              (ngModelChange)="onImportTextChange($event)"
+                              [disabled]="isImporting"
+                              rows="4"
+                              placeholder="First Name, Last Name, Team&#10;Maya, Lin, Varsity&#10;Jordan, Rivera, JV"
+                              aria-label="Paste CSV or spreadsheet rows"
+                              class="form-control form-control-sm bg-dark text-white border-secondary font-monospace"></textarea>
+                </div>
+
+                @if (importError) {
+                    <div class="alert alert-danger py-2 small mb-3" role="alert">
+                        {{ importError }}
+                    </div>
+                }
+
+                @if (importParsed && importColumnHeaders.length > 0) {
+                    <div class="border border-secondary rounded p-2 p-sm-3 mb-3">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <span class="small fw-bold text-secondary" style="letter-spacing: 0.5px;">MAP COLUMNS</span>
+                            <label class="form-check form-check-inline d-flex align-items-center gap-1 small text-light mb-0">
+                                <input type="checkbox"
+                                       class="form-check-input mt-0"
+                                       [(ngModel)]="importHasHeader"
+                                       (change)="onToggleImportHeader()">
+                                First row is header
+                            </label>
+                        </div>
+
+                        <div class="row g-2">
+                            @for (header of importColumnHeaders; track $index) {
+                                <div class="col-6 col-sm-4">
+                                    <div class="small text-white-50 text-truncate mb-1" [title]="header">
+                                        {{ header || ('Column ' + ($index + 1)) }}
+                                        @if (importSampleRow[$index]) {
+                                            <span class="opacity-75">· {{ importSampleRow[$index] }}</span>
+                                        }
+                                    </div>
+                                    <select [ngModel]="importMapping[$index]"
+                                            (ngModelChange)="onImportColumnRoleChange($index, $event)"
+                                            class="form-select form-select-sm bg-dark text-white border-secondary">
+                                        <option value="ignore">Ignore</option>
+                                        <option value="firstName">First Name</option>
+                                        <option value="lastName">Last Name</option>
+                                        <option value="fullName">Full Name</option>
+                                        <option value="teamName">Team</option>
+                                    </select>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2 small">
+                        <span class="badge bg-success">{{ importReadyCount }} ready</span>
+                        @if (importDuplicateCount > 0) {
+                            <span class="badge bg-warning text-dark">{{ importDuplicateCount }} skipped (duplicate)</span>
+                        }
+                        @if (importInvalidCount > 0) {
+                            <span class="badge bg-danger">{{ importInvalidCount }} invalid</span>
+                        }
+                    </div>
+
+                    @if (importNewTeams.length > 0) {
+                        <div class="small text-info mb-2">
+                            New teams to create: <strong>{{ importNewTeams.join(', ') }}</strong>
+                        </div>
+                    }
+
+                    @if (importPreviewRows.length > 0) {
+                        <div class="table-responsive border border-secondary rounded" style="max-height: 240px;">
+                            <table class="table table-dark table-sm table-hover align-middle mb-0 small">
+                                <thead class="sticky-top bg-dark">
+                                    <tr>
+                                        <th style="width: 32px;"></th>
+                                        <th>First</th>
+                                        <th>Last</th>
+                                        <th>Team</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for (row of importPreviewRows; track row.index) {
+                                        <tr [class.text-white-50]="row.status !== 'ready'">
+                                            <td>
+                                                <input type="checkbox"
+                                                       class="form-check-input"
+                                                       [(ngModel)]="row.selected"
+                                                       [disabled]="row.status !== 'ready' || isImporting"
+                                                       [attr.aria-label]="'Import ' + row.firstName + ' ' + row.lastName">
+                                            </td>
+                                            <td>{{ row.firstName || '—' }}</td>
+                                            <td>{{ row.lastName || '—' }}</td>
+                                            <td>{{ row.teamName || '—' }}</td>
+                                            <td>
+                                                @if (row.status === 'ready') {
+                                                    <span class="text-success">Ready</span>
+                                                } @else if (row.status === 'duplicate') {
+                                                    <span class="text-warning">{{ row.reason }}</span>
+                                                } @else {
+                                                    <span class="text-danger">{{ row.reason }}</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    } @else {
+                        <div class="text-white-50 small text-center py-2">
+                            No athlete rows found yet. Try unchecking "First row is header" if your paste has no headers.
+                        </div>
+                    }
+                }
+            </div>
+
+            <div class="card-footer border-secondary d-flex justify-content-end gap-2 py-2 px-3">
+                <button type="button"
+                        (click)="closeImportModal()"
+                        [disabled]="isImporting"
+                        class="btn btn-sm btn-outline-secondary text-light px-3">
+                    Cancel
+                </button>
+                <button type="button"
+                        (click)="onConfirmImport()"
+                        [disabled]="!canSubmitImport"
+                        class="btn btn-sm btn-success fw-bold px-3">
+                    @if (isImporting) {
+                        Importing...
+                    } @else {
+                        Import {{ importSelectedRows.length }} {{ importSelectedRows.length === 1 ? 'Athlete' : 'Athletes' }}
+                    }
                 </button>
             </div>
         </div>

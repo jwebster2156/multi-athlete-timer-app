@@ -54,6 +54,23 @@
     color: inherit !important;
 }
 
+.roster-add-anchor {
+    position: relative;
+}
+
+.roster-add-dropdown {
+    position: absolute;
+    top: calc(100% + 0.35rem);
+    right: 0;
+    min-width: 160px;
+    z-index: 1040;
+}
+
+.roster-add-dropdown .list-group-item-action:hover,
+.roster-add-dropdown .list-group-item-action:focus-visible {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
 .btn:focus, .btn:active:focus {
     box-shadow: none !important;
     outline: none !important;
