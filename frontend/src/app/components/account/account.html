@@ -1,0 +1,344 @@
+<div class="container mt-2 mt-md-3 mb-5" style="max-width: 550px;">
+    <h2 class="display-5 fw-bold mb-3">Account</h2>
+
+    @if (auth.isInitialized() && !auth.user()) {
+        <div class="card bg-dark text-white border-secondary text-center p-4">
+            <h5 class="fw-bold mb-2">Sign in to manage your account</h5>
+            <p class="text-white-50 small mb-3">
+                Sign in or create a free account to update your email, password, and saved coaching data.
+            </p>
+            <div>
+                <button type="button"
+                        (click)="auth.openAuthModal()"
+                        class="btn btn-success fw-bold px-4">
+                    Sign In / Create Account
+                </button>
+            </div>
+        </div>
+    } @else if (auth.user()) {
+        <div class="card bg-dark text-white border-secondary shadow-sm mb-3">
+            <div class="card-body p-3">
+                <div class="text-secondary fw-bold small mb-1" style="letter-spacing: 0.5px;">
+                    SIGNED IN AS
+                </div>
+                <div class="fw-bold text-white text-break mb-3">{{ auth.user()?.email }}</div>
+                <div class="text-secondary fw-bold small mb-2" style="letter-spacing: 0.5px;">
+                    LINKED ACCOUNTS
+                </div>
+
+                @if (identityError()) {
+                    <div class="alert alert-danger py-2 small mb-2" role="alert">
+                        {{ identityError() }}
+                    </div>
+                }
+
+                @if (isLoadingIdentities() && identities().length === 0) {
+                    <div class="text-white-50 small">Loading linked accounts…</div>
+                } @else {
+                    <div class="d-flex flex-column gap-2">
+                        @for (identity of identities(); track identity.identity_id) {
+                            <div class="d-flex justify-content-between align-items-center gap-2 border border-secondary border-opacity-75 rounded px-3 py-2">
+                                <div class="min-w-0">
+                                    <div class="fw-semibold text-white small">{{ formatProvider(identity.provider) }}</div>
+                                    @if (getIdentityEmail(identity); as idEmail) {
+                                        <div class="text-white-50 small text-truncate">{{ idEmail }}</div>
+                                    }
+                                </div>
+                                @if (identities().length > 1 && identity.provider !== 'email') {
+                                    <button type="button"
+                                            (click)="onUnlinkIdentity(identity)"
+                                            [disabled]="busyIdentityId() !== null"
+                                            class="btn btn-sm btn-outline-danger flex-shrink-0">
+                                        {{ busyIdentityId() === identity.identity_id ? 'Unlinking...' : 'Unlink' }}
+                                    </button>
+                                }
+                            </div>
+                        }
+
+                        @if (!hasGoogleLinked) {
+                            <button type="button"
+                                    (click)="onLinkGoogle()"
+                                    [disabled]="busyIdentityId() !== null"
+                                    class="btn btn-sm btn-outline-light fw-semibold align-self-start mt-1">
+                                {{ busyIdentityId() === 'link-google' ? 'Redirecting...' : 'Link Google' }}
+                            </button>
+                        }
+
+                        @if (!hasEmailProvider) {
+                            <button type="button"
+                                    (click)="toggleLinkEmailSection()"
+                                    [attr.aria-expanded]="isLinkEmailOpen()"
+                                    class="btn btn-sm btn-outline-info fw-semibold align-self-start mt-1">
+                                {{ isLinkEmailOpen() ? 'Cancel' : 'Link Email' }}
+                            </button>
+
+                            @if (isLinkEmailOpen()) {
+                                <div class="border border-secondary rounded p-3 mt-1">
+                                    @if (linkEmailError()) {
+                                        <div class="alert alert-danger py-2 small mb-2" role="alert">
+                                            {{ linkEmailError() }}
+                                        </div>
+                                    }
+                                    @if (linkEmailSuccess()) {
+                                        <div class="alert alert-success py-2 small mb-2" role="alert">
+                                            {{ linkEmailSuccess() }}
+                                        </div>
+                                    }
+
+                                    <form (ngSubmit)="onLinkEmail()">
+                                        <div class="mb-2">
+                                            <label class="form-label text-secondary fw-bold small mb-1" for="linkEmailInput">
+                                                EMAIL
+                                            </label>
+                                            <input id="linkEmailInput"
+                                                   type="email"
+                                                   [(ngModel)]="linkEmail"
+                                                   name="linkEmail"
+                                                   autocomplete="email"
+                                                   placeholder="coach@example.com"
+                                                   class="form-control form-control-sm bg-dark text-white border-secondary"
+                                                   required>
+                                        </div>
+
+                                        <div class="mb-2">
+                                            <label class="form-label text-secondary fw-bold small mb-1" for="linkPasswordInput">
+                                                PASSWORD
+                                            </label>
+                                            <div class="input-group input-group-sm">
+                                                <input id="linkPasswordInput"
+                                                       [type]="showLinkPassword() ? 'text' : 'password'"
+                                                       [(ngModel)]="linkPassword"
+                                                       name="linkPassword"
+                                                       autocomplete="new-password"
+                                                       placeholder="••••••••"
+                                                       minlength="6"
+                                                       class="form-control bg-dark text-white border-secondary"
+                                                       required>
+                                                <button type="button"
+                                                        (click)="toggleLinkPassword()"
+                                                        [attr.aria-label]="showLinkPassword() ? 'Hide password' : 'Show password'"
+                                                        class="btn btn-outline-secondary text-light border-secondary px-2 d-inline-flex align-items-center justify-content-center">
+                                                    @if (showLinkPassword()) {
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                            <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94"/>
+                                                            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19"/>
+                                                            <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                                                            <line x1="1" y1="1" x2="23" y2="23"/>
+                                                        </svg>
+                                                    } @else {
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                                            <circle cx="12" cy="12" r="3"/>
+                                                        </svg>
+                                                    }
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label text-secondary fw-bold small mb-1" for="linkConfirmPasswordInput">
+                                                CONFIRM PASSWORD
+                                            </label>
+                                            <div class="input-group input-group-sm">
+                                                <input id="linkConfirmPasswordInput"
+                                                       [type]="showLinkConfirmPassword() ? 'text' : 'password'"
+                                                       [(ngModel)]="linkConfirmPassword"
+                                                       name="linkConfirmPassword"
+                                                       autocomplete="new-password"
+                                                       placeholder="••••••••"
+                                                       minlength="6"
+                                                       class="form-control bg-dark text-white border-secondary"
+                                                       required>
+                                                <button type="button"
+                                                        (click)="toggleLinkConfirmPassword()"
+                                                        [attr.aria-label]="showLinkConfirmPassword() ? 'Hide confirm password' : 'Show confirm password'"
+                                                        class="btn btn-outline-secondary text-light border-secondary px-2 d-inline-flex align-items-center justify-content-center">
+                                                    @if (showLinkConfirmPassword()) {
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                            <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94"/>
+                                                            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19"/>
+                                                            <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                                                            <line x1="1" y1="1" x2="23" y2="23"/>
+                                                        </svg>
+                                                    } @else {
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                                            <circle cx="12" cy="12" r="3"/>
+                                                        </svg>
+                                                    }
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <button type="submit"
+                                                [disabled]="isLinkingEmail()"
+                                                class="btn btn-sm btn-success fw-bold px-3">
+                                            {{ isLinkingEmail() ? 'Saving...' : 'Save Email Login' }}
+                                        </button>
+                                    </form>
+                                </div>
+                            }
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        @if (hasEmailProvider) {
+            <div class="card bg-dark text-white border-secondary shadow-sm mb-3">
+                <button type="button"
+                        (click)="togglePasswordSection()"
+                        [attr.aria-expanded]="isPasswordOpen()"
+                        class="card-header w-100 bg-transparent text-white border-0 d-flex justify-content-between align-items-center py-3 px-3 text-start">
+                    <span class="fw-bold">Change Password</span>
+                <span class="text-white-50 small">{{ isPasswordOpen() ? '▲' : '▼' }}</span>
+            </button>
+            @if (isPasswordOpen()) {
+                <div class="card-body p-3 border-top border-secondary">
+                    @if (passwordError()) {
+                        <div class="alert alert-danger py-2 small mb-3" role="alert">
+                            {{ passwordError() }}
+                        </div>
+                    }
+                    @if (passwordSuccess()) {
+                        <div class="alert alert-success py-2 small mb-3" role="alert">
+                            {{ passwordSuccess() }}
+                        </div>
+                    }
+
+                    <form (ngSubmit)="onUpdatePassword()">
+                        <div class="mb-2">
+                            <label class="form-label text-secondary fw-bold small mb-1" for="accountNewPassword">
+                                NEW PASSWORD
+                            </label>
+                            <div class="input-group">
+                                <input id="accountNewPassword"
+                                       [type]="showNewPassword() ? 'text' : 'password'"
+                                       [(ngModel)]="newPassword"
+                                       name="newPassword"
+                                       autocomplete="new-password"
+                                       placeholder="••••••••"
+                                       minlength="6"
+                                       class="form-control bg-dark text-white border-secondary"
+                                       required>
+                                <button type="button"
+                                        (click)="toggleNewPassword()"
+                                        [attr.aria-label]="showNewPassword() ? 'Hide password' : 'Show password'"
+                                        class="btn btn-outline-secondary text-light border-secondary px-2 d-inline-flex align-items-center justify-content-center">
+                                    @if (showNewPassword()) {
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94"/>
+                                            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19"/>
+                                            <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                                            <line x1="1" y1="1" x2="23" y2="23"/>
+                                        </svg>
+                                    } @else {
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                            <circle cx="12" cy="12" r="3"/>
+                                        </svg>
+                                    }
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label text-secondary fw-bold small mb-1" for="accountConfirmPassword">
+                                CONFIRM NEW PASSWORD
+                            </label>
+                            <div class="input-group">
+                                <input id="accountConfirmPassword"
+                                       [type]="showConfirmPassword() ? 'text' : 'password'"
+                                       [(ngModel)]="confirmPassword"
+                                       name="confirmPassword"
+                                       autocomplete="new-password"
+                                       placeholder="••••••••"
+                                       minlength="6"
+                                       class="form-control bg-dark text-white border-secondary"
+                                       required>
+                                <button type="button"
+                                        (click)="toggleConfirmPassword()"
+                                        [attr.aria-label]="showConfirmPassword() ? 'Hide confirm password' : 'Show confirm password'"
+                                        class="btn btn-outline-secondary text-light border-secondary px-2 d-inline-flex align-items-center justify-content-center">
+                                    @if (showConfirmPassword()) {
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94"/>
+                                            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19"/>
+                                            <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                                            <line x1="1" y1="1" x2="23" y2="23"/>
+                                        </svg>
+                                    } @else {
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                            <circle cx="12" cy="12" r="3"/>
+                                        </svg>
+                                    }
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="submit"
+                                [disabled]="isUpdatingPassword()"
+                                class="btn btn-sm btn-warning fw-bold px-3">
+                            {{ isUpdatingPassword() ? 'Updating...' : 'Update Password' }}
+                        </button>
+                    </form>
+                </div>
+            }
+        </div>
+
+        <div class="card bg-dark text-white border-secondary shadow-sm mb-3">
+            <button type="button"
+                    (click)="toggleEmailSection()"
+                    [attr.aria-expanded]="isEmailOpen()"
+                    class="card-header w-100 bg-transparent text-white border-0 d-flex justify-content-between align-items-center py-3 px-3 text-start">
+                <span class="fw-bold">Change Email</span>
+                <span class="text-white-50 small">{{ isEmailOpen() ? '▲' : '▼' }}</span>
+            </button>
+            @if (isEmailOpen()) {
+                <div class="card-body p-3 border-top border-secondary">
+                    @if (emailError()) {
+                        <div class="alert alert-danger py-2 small mb-3" role="alert">
+                            {{ emailError() }}
+                        </div>
+                    }
+                    @if (emailSuccess()) {
+                        <div class="alert alert-success py-2 small mb-3" role="alert">
+                            {{ emailSuccess() }}
+                        </div>
+                    }
+
+                    <form (ngSubmit)="onUpdateEmail()">
+                        <div class="mb-3">
+                            <label class="form-label text-secondary fw-bold small mb-1" for="accountNewEmail">
+                                NEW EMAIL
+                            </label>
+                            <input id="accountNewEmail"
+                                   type="email"
+                                   [(ngModel)]="newEmail"
+                                   name="newEmail"
+                                   autocomplete="email"
+                                   placeholder="new@example.com"
+                                   class="form-control bg-dark text-white border-secondary"
+                                   required>
+                        </div>
+
+                        <button type="submit"
+                                [disabled]="isUpdatingEmail()"
+                                class="btn btn-sm btn-info fw-bold px-3">
+                            {{ isUpdatingEmail() ? 'Sending...' : 'Update Email' }}
+                        </button>
+                    </form>
+                </div>
+            }
+        </div>
+        }
+
+        <div class="d-flex justify-content-between align-items-center gap-2">
+            <a routerLink="/race-timer" class="btn btn-sm btn-outline-secondary text-light">← Back to Timer</a>
+            <button type="button" (click)="onSignOut()" class="btn btn-sm btn-outline-danger px-3">
+                Sign Out
+            </button>
+        </div>
+    }
+</div>

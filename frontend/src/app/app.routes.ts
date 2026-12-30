@@ -3,6 +3,7 @@ import { AthleteList } from './components/athlete-list/athlete-list';
 import { RaceTimer } from './components/race-timer/race-timer';
 import { RaceList } from './components/race-list/race-list';
 import { Privacy } from './components/privacy/privacy';
+import { Account } from './components/account/account';
 
 export const routes: Routes = [
 
@@ -13,6 +14,8 @@ export const routes: Routes = [
     { path: 'races', component: RaceList },
 
     { path: 'privacy', component: Privacy },
+
+    { path: 'account', component: Account },
 
     { path: '', redirectTo: 'race-timer', pathMatch: 'full' },
 

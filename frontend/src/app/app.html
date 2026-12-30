@@ -53,9 +53,12 @@
                         <div class="list-group list-group-flush rounded">
                             @if (auth.isInitialized()) {
                                 @if (auth.user()) {
-                                    <div class="list-group-item bg-dark text-white-50 border-secondary small text-truncate py-2 px-3">
-                                        {{ auth.user()?.email }}
-                                    </div>
+                                    <a routerLink="/account"
+                                       (click)="closeMenu()"
+                                       class="list-group-item list-group-item-action bg-dark text-light border-secondary py-2 px-3">
+                                        <div class="small fw-semibold">Account</div>
+                                        <div class="small text-white-50 text-truncate">{{ auth.user()?.email }}</div>
+                                    </a>
                                     <button type="button"
                                             (click)="onSignOut()"
                                             class="list-group-item list-group-item-action bg-dark text-danger border-secondary small fw-semibold py-2 px-3 text-start">

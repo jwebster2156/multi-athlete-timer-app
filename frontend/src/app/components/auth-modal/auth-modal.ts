@@ -10,7 +10,7 @@ import { UiFeedbackService } from '../../services/ui-feedback-service';
   styleUrl: './auth-modal.css',
 })
 export class AuthModal {
-  mode = signal<'signin' | 'signup'>('signin');
+  mode = signal<'signin' | 'signup' | 'forgot'>('signin');
   email = '';
   password = '';
   confirmPassword = '';
@@ -19,11 +19,23 @@ export class AuthModal {
   isSubmitting = signal<boolean>(false);
   errorMessage = signal<string | null>(null);
   infoMessage = signal<string | null>(null);
+  private backdropMouseDown = false;
 
   constructor(
     public auth: AuthService,
     private feedback: UiFeedbackService
   ) {}
+
+  onBackdropMouseDown(event: MouseEvent): void {
+    this.backdropMouseDown = event.target === event.currentTarget;
+  }
+
+  onBackdropClick(event: MouseEvent): void {
+    if (this.backdropMouseDown && event.target === event.currentTarget && !this.auth.isPasswordRecovery()) {
+      this.close();
+    }
+    this.backdropMouseDown = false;
+  }
 
   toggleShowPassword(): void {
     this.showPassword.update((v) => !v);
@@ -33,9 +45,11 @@ export class AuthModal {
     this.showConfirmPassword.update((v) => !v);
   }
 
-  switchMode(mode: 'signin' | 'signup'): void {
+  switchMode(mode: 'signin' | 'signup' | 'forgot'): void {
     this.mode.set(mode);
+    this.password = '';
     this.confirmPassword = '';
+    this.showPassword.set(false);
     this.showConfirmPassword.set(false);
     this.errorMessage.set(null);
     this.infoMessage.set(null);
@@ -45,6 +59,8 @@ export class AuthModal {
     if (this.isSubmitting()) {
       return;
     }
+    this.mode.set('signin');
+    this.password = '';
     this.confirmPassword = '';
     this.errorMessage.set(null);
     this.infoMessage.set(null);
@@ -54,7 +70,55 @@ export class AuthModal {
   }
 
   async onSubmit(): Promise<void> {
+    if (this.auth.isPasswordRecovery()) {
+      if (!this.password || this.password.length < 6) {
+        this.errorMessage.set('Password must be at least 6 characters.');
+        return;
+      }
+      if (this.password !== this.confirmPassword) {
+        this.errorMessage.set('Passwords do not match.');
+        return;
+      }
+
+      this.isSubmitting.set(true);
+      this.errorMessage.set(null);
+      this.infoMessage.set(null);
+
+      const { error } = await this.auth.updatePassword(this.password);
+      this.isSubmitting.set(false);
+      if (error) {
+        this.errorMessage.set(error);
+        return;
+      }
+      this.password = '';
+      this.confirmPassword = '';
+      this.showPassword.set(false);
+      this.showConfirmPassword.set(false);
+      this.feedback.showToast('Password updated!', 'success');
+      return;
+    }
+
     const trimmedEmail = this.email.trim();
+    if (this.mode() === 'forgot') {
+      if (!trimmedEmail) {
+        this.errorMessage.set('Please enter your email address.');
+        return;
+      }
+
+      this.isSubmitting.set(true);
+      this.errorMessage.set(null);
+      this.infoMessage.set(null);
+
+      const { error } = await this.auth.sendPasswordResetEmail(trimmedEmail);
+      this.isSubmitting.set(false);
+      if (error) {
+        this.errorMessage.set(error);
+        return;
+      }
+      this.infoMessage.set('If an account exists for that email, a password reset link has been sent.');
+      return;
+    }
+
     if (!trimmedEmail || !this.password) {
       this.errorMessage.set('Please enter both email and password.');
       return;

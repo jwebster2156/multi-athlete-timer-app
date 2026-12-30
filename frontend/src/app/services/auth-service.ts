@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import { createClient, Session, SupabaseClient, User } from '@supabase/supabase-js';
+import { createClient, Session, SupabaseClient, User, UserIdentity } from '@supabase/supabase-js';
 import { environment } from '../../environments/environment';
 
 @Injectable({
@@ -14,6 +14,7 @@ export class AuthService {
 
   readonly isAuthModalOpen = signal<boolean>(false);
   readonly authModalMessage = signal<string | null>(null);
+  readonly isPasswordRecovery = signal<boolean>(false);
 
   private readonly initPromise: Promise<void>;
 
@@ -29,10 +30,18 @@ export class AuthService {
       this.isInitialized.set(true);
     });
 
-    this.supabase.auth.onAuthStateChange((_event, session) => {
+    this.supabase.auth.onAuthStateChange((event, session) => {
       this.session.set(session ?? null);
       this.user.set(session?.user ?? null);
-      if (session) {
+
+      if (event === 'PASSWORD_RECOVERY') {
+        this.isPasswordRecovery.set(true);
+        this.authModalMessage.set('Enter a new password for your account.');
+        this.isAuthModalOpen.set(true);
+        return;
+      }
+
+      if (session && !this.isPasswordRecovery()) {
         this.isAuthModalOpen.set(false);
         this.authModalMessage.set(null);
       }
@@ -60,6 +69,66 @@ export class AuthService {
   closeAuthModal(): void {
     this.isAuthModalOpen.set(false);
     this.authModalMessage.set(null);
+    this.isPasswordRecovery.set(false);
+  }
+
+  async sendPasswordResetEmail(email: string): Promise<{ error: string | null }> {
+    const { error } = await this.supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin,
+    });
+    return { error: error?.message ?? null };
+  }
+
+  async updatePassword(newPassword: string): Promise<{ error: string | null }> {
+    const { error } = await this.supabase.auth.updateUser({ password: newPassword });
+    if (!error) {
+      this.isPasswordRecovery.set(false);
+      this.isAuthModalOpen.set(false);
+      this.authModalMessage.set(null);
+    }
+    return { error: error?.message ?? null };
+  }
+
+  async updateEmail(newEmail: string): Promise<{ error: string | null }> {
+    const { error } = await this.supabase.auth.updateUser({ email: newEmail });
+    return { error: error?.message ?? null };
+  }
+
+  async updateCredentials(payload: { email?: string; password?: string }): Promise<{ error: string | null }> {
+    const { data, error } = await this.supabase.auth.updateUser(payload);
+    if (!error && data.user) {
+      this.user.set(data.user);
+    }
+    return { error: error?.message ?? null };
+  }
+
+  async getIdentities(): Promise<{ identities: UserIdentity[]; error: string | null }> {
+    const { data, error } = await this.supabase.auth.getUserIdentities();
+    return {
+      identities: data?.identities ?? [],
+      error: error?.message ?? null,
+    };
+  }
+
+  async unlinkIdentity(identity: UserIdentity): Promise<{ error: string | null }> {
+    const { error } = await this.supabase.auth.unlinkIdentity(identity);
+    if (!error) {
+      const { data } = await this.supabase.auth.getUser();
+      if (data.user) {
+        this.user.set(data.user);
+      }
+    }
+    return { error: error?.message ?? null };
+  }
+
+  async linkGoogleIdentity(): Promise<{ error: string | null }> {
+    const { error } = await this.supabase.auth.linkIdentity({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}/account`,
+      },
+    });
+    return { error: error?.message ?? null };
   }
 
   async signInWithEmail(email: string, password: string): Promise<{ error: string | null }> {
