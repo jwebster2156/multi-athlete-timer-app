@@ -252,7 +252,7 @@
                                                 <span class="timer fw-mono fs-5">&nbsp;</span>
                                             }
                                         </div>
-                                        <div class="col-6 ps-2 d-flex justify-content-between align-items-start">
+                                        <div class="col-6 ps-2 d-flex justify-content-between align-items-center">
                                             <div>
                                                 @if (group.activeAthlete.lastLapTime) {
                                                     <span class="text-secondary d-block fw-bold" style="font-size: 0.85rem; letter-spacing: 0.5px;">
@@ -268,8 +268,8 @@
                                                 <button type="button"
                                                         (click)="onToggleLaps(group.activeAthlete.id)"
                                                         [attr.aria-label]="group.activeAthlete.lapsShowing ? 'Hide laps' : 'Show laps'"
-                                                        class="btn btn-sm btn-outline-secondary px-2 pt-0 pb-3 border-0 text-light align-self-start"
-                                                        style="font-size: 1.6rem; line-height: 1; min-width: 2.25rem;">
+                                                        class="btn btn-sm btn-outline-secondary px-2 py-1 border-0 text-light d-inline-flex align-items-center justify-content-center"
+                                                        style="font-size: 1.35rem; line-height: 1; min-width: 2.25rem;">
                                                     {{ group.activeAthlete.lapsShowing ? '▲' : '▼' }}
                                                 </button>
                                             }
@@ -518,7 +518,7 @@
                                         }
                                     </div>
                                 }
-                                <div [class]="isCompletedRelayLeg ? 'col-12 d-flex justify-content-between align-items-start' : 'col-6 ps-2 d-flex justify-content-between align-items-start'">
+                                <div [class]="isCompletedRelayLeg ? 'col-12 d-flex justify-content-between align-items-center' : 'col-6 ps-2 d-flex justify-content-between align-items-center'">
                                     <div>
                                         @if (athlete.lastLapTime) {
                                             <span class="text-secondary d-block fw-bold" style="font-size: 0.85rem; letter-spacing: 0.5px;">
@@ -534,8 +534,8 @@
                                         <button type="button"
                                                 (click)="onToggleLaps(athlete.id)"
                                                 [attr.aria-label]="athlete.lapsShowing ? 'Hide laps' : 'Show laps'"
-                                                class="btn btn-sm btn-outline-secondary px-2 pt-0 pb-3 border-0 text-light align-self-start"
-                                                style="font-size: 1.6rem; line-height: 1; min-width: 2.25rem;">
+                                                class="btn btn-sm btn-outline-secondary px-2 py-1 border-0 text-light d-inline-flex align-items-center justify-content-center"
+                                                style="font-size: 1.35rem; line-height: 1; min-width: 2.25rem;">
                                             {{ athlete.lapsShowing ? '▲' : '▼' }}
                                         </button>
                                     }
