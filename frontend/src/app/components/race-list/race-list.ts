@@ -135,7 +135,9 @@ export class RaceList implements OnInit {
         console.error('Error loading races', err);
         this.isLoading = false;
         if (this.races.length === 0 && this.raceService.cachedRaces === null) {
-          this.errorMessage = 'Failed to load races. Make sure the backend server is running.';
+          this.errorMessage = (typeof navigator !== 'undefined' && !navigator.onLine)
+            ? "You're offline. Connect to the internet to load your races — quick timers still work on the Timer page!"
+            : "Couldn't load your races right now. Please try again in a moment.";
         }
         this.cdr.detectChanges();
       },
@@ -606,7 +608,9 @@ export class RaceList implements OnInit {
       error: (err) => {
         console.error('Error saving race', err);
         this.isSavingRace = false;
-        this.saveErrorMessage = 'Failed to save race. Make sure the backend server is running and try again.';
+        this.saveErrorMessage = (typeof navigator !== 'undefined' && !navigator.onLine)
+          ? "You're offline. Connect to the internet to save changes to this race."
+          : "Couldn't save race right now. Please try again in a moment.";
         this.cdr.detectChanges();
       },
     });

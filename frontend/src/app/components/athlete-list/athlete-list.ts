@@ -150,7 +150,9 @@ export class AthleteList implements OnInit {
         console.error('Error loading athlete list', err);
         this.isLoading = false;
         if (this.athletes.length === 0 && this.athleteService.cachedAthletes === null) {
-          this.errorMessage = 'Failed to load athletes. Make sure the backend server is running.';
+          this.errorMessage = (typeof navigator !== 'undefined' && !navigator.onLine)
+            ? "You're offline. Connect to the internet to load your roster — quick timers still work on the Timer page!"
+            : "Couldn't load your roster right now. Please try again in a moment.";
         }
         this.cdr.detectChanges();
       }

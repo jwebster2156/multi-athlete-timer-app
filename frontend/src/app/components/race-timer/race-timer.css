@@ -131,9 +131,29 @@
     white-space: nowrap;
 }
 
+.timer-reorder-btn {
+    flex: 0 0 31px;
+    width: 31px;
+    height: 31px;
+    padding: 0;
+    white-space: nowrap;
+}
+
+.timer-reorder-btn.timer-reorder-active {
+    flex: 0 0 auto;
+    width: auto;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+}
+
 @media (min-width: 576px) {
-    .timer-toolbar-btn {
+    .timer-toolbar-btn,
+    .timer-reorder-btn,
+    .timer-reorder-btn.timer-reorder-active {
         flex: 0 0 6.5rem;
         width: 6.5rem;
+        height: auto;
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
     }
 }

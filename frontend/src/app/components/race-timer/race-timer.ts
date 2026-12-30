@@ -1161,7 +1161,7 @@ export class RaceTimer implements OnInit, OnDestroy {
           this.saveSuccessMessage = null;
           this.feedback.showToast('No connection — race saved on this device and will sync when back online.', 'info', 4000);
         } else {
-          this.saveErrorMessage = 'Failed to save race. Make sure the backend server is running and try again.';
+          this.saveErrorMessage = "Couldn't save race right now. Please try again in a moment.";
         }
         this.cdr.detectChanges();
       }

@@ -76,23 +76,23 @@
     }
 
     <div class="d-flex align-items-center gap-1 gap-sm-2 mt-2 mb-1">
-        @if (canReorderCards) {
-            <button type="button"
-                    (click)="toggleReorderMode()"
-                    [attr.aria-label]="isReorderMode ? 'Finish reordering' : 'Reorder'"
-                    class="btn btn-sm fw-semibold d-inline-flex justify-content-center align-items-center gap-1 timer-toolbar-btn"
-                    [class.btn-outline-secondary]="!isReorderMode"
-                    [class.text-light]="!isReorderMode"
-                    [class.btn-secondary]="isReorderMode"
-                    [class.text-white]="isReorderMode">
-                @if (isReorderMode) {
-                    <span>Done</span>
-                } @else {
-                    <span style="font-size: 1.05rem; line-height: 1;">⋮⋮</span>
-                    <span>Reorder</span>
-                }
-            </button>
-        }
+        <button type="button"
+                (click)="toggleReorderMode()"
+                [disabled]="!canReorderCards && !isReorderMode"
+                [attr.aria-label]="isReorderMode ? 'Finish reordering' : 'Reorder'"
+                class="btn btn-sm fw-semibold d-inline-flex justify-content-center align-items-center gap-1 timer-reorder-btn"
+                [class.timer-reorder-active]="isReorderMode"
+                [class.btn-outline-secondary]="!isReorderMode"
+                [class.text-light]="!isReorderMode"
+                [class.btn-secondary]="isReorderMode"
+                [class.text-white]="isReorderMode">
+            @if (isReorderMode) {
+                <span>Done</span>
+            } @else {
+                <span style="font-size: 1.05rem; line-height: 1;">⋮⋮</span>
+                <span class="d-none d-sm-inline">Reorder</span>
+            }
+        </button>
         @if (!isReorderMode) {
             <button type="button" (click)="openRosterModal()" class="btn btn-sm btn-outline-warning timer-toolbar-btn ms-sm-auto">
                 + Athletes

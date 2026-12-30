@@ -169,7 +169,9 @@ export class RaceSetup {
       error: (err) => {
         console.error('Error loading athlete list', err);
         this.isLoading = false;
-        this.errorMessage = 'Failed to load athletes. Make sure the backend server is running.';
+        this.errorMessage = (typeof navigator !== 'undefined' && !navigator.onLine)
+          ? "You're offline. Connect to the internet to load your athletes — quick timers still work on the Timer page!"
+          : "Couldn't load your athletes right now. Please try again in a moment.";
         this.cdr.detectChanges();
       }
     })
