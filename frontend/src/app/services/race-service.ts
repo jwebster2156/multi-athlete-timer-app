@@ -8,6 +8,7 @@ import { RaceAthlete } from '../models/race-athlete';
 import { environment } from '../../environments/environment';
 
 const RACE_STORAGE_KEY = 'active_race_state_v1';
+export const MAX_TIMER_CARDS = 50;
 
 @Injectable({
   providedIn: 'root',
@@ -82,6 +83,19 @@ export class RaceService {
 
   get hasRunningTimer(): boolean {
     return this.isMasterRunning || this.raceAthletes.some(athlete => athlete.isRunning);
+  }
+
+  get timerCardCount(): number {
+    const relayGroups = new Set<number>();
+    let individuals = 0;
+    for (const athlete of this.raceAthletes) {
+      if (athlete.relayGroupId != null) {
+        relayGroups.add(athlete.relayGroupId);
+      } else {
+        individuals++;
+      }
+    }
+    return individuals + relayGroups.size;
   }
 
   get hasAnyStarted(): boolean {

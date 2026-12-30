@@ -4,7 +4,7 @@ import { AthleteService } from '../../services/athlete-service';
 import { SelectableAthlete } from '../../models/selectable-athlete';
 import { Router, RouterLink } from "@angular/router";
 import { FormsModule } from '@angular/forms';
-import { RaceService } from '../../services/race-service';
+import { MAX_TIMER_CARDS, RaceService } from '../../services/race-service';
 import { ServerStatusService } from '../../services/server-status-service';
 import { UiFeedbackService } from '../../services/ui-feedback-service';
 import { AthleteSortService } from '../../services/athlete-sort-service';
@@ -238,6 +238,11 @@ export class RaceSetup {
       }
     }
 
+    if (!athlete.isSelected && this.raceService.timerCardCount >= MAX_TIMER_CARDS) {
+      this.feedback.showToast(`Maximum of ${MAX_TIMER_CARDS} timer cards reached.`, 'warning');
+      return;
+    }
+
     athlete.isSelected = !athlete.isSelected;
     this.updateSelectedCount();
     this.syncRace();
@@ -280,6 +285,10 @@ export class RaceSetup {
 
   saveRelay(): void {
     if (this.draftRelayAthleteIds.length < 2) {
+      return;
+    }
+    if (this.raceService.timerCardCount >= MAX_TIMER_CARDS) {
+      this.feedback.showToast(`Maximum of ${MAX_TIMER_CARDS} timer cards reached.`, 'warning');
       return;
     }
 

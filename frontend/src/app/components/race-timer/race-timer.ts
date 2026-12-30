@@ -1,7 +1,7 @@
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RaceService } from '../../services/race-service';
+import { MAX_TIMER_CARDS, RaceService } from '../../services/race-service';
 import { AthleteService } from '../../services/athlete-service';
 import { AuthService } from '../../services/auth-service';
 import { OfflineSyncService } from '../../services/offline-sync-service';
@@ -192,6 +192,10 @@ export class RaceTimer implements OnInit, OnDestroy {
 
   get canStartAll(): boolean {
     return this.raceService.canStartAll;
+  }
+
+  get isAtMaxCards(): boolean {
+    return this.raceService.timerCardCount >= MAX_TIMER_CARDS;
   }
 
   getCumulativeLapTime(laps: number[], index: number): number {
@@ -676,11 +680,19 @@ export class RaceTimer implements OnInit, OnDestroy {
   }
 
   onAddQuickTimer(): void {
+    if (this.isAtMaxCards) {
+      this.feedback.showToast(`Maximum of ${MAX_TIMER_CARDS} timer cards reached.`, 'warning');
+      return;
+    }
     const added = this.raceService.addQuickTimer();
     this.feedback.showToast(`Added ${added.firstName}`, 'success', 2000);
   }
 
   openQuickRelayModal(): void {
+    if (this.isAtMaxCards) {
+      this.feedback.showToast(`Maximum of ${MAX_TIMER_CARDS} timer cards reached.`, 'warning');
+      return;
+    }
     this.quickRelayLegCount = 4;
     this.isQuickRelayModalOpen = true;
   }
@@ -697,6 +709,11 @@ export class RaceTimer implements OnInit, OnDestroy {
   }
 
   onAddQuickRelay(): void {
+    if (this.isAtMaxCards) {
+      this.isQuickRelayModalOpen = false;
+      this.feedback.showToast(`Maximum of ${MAX_TIMER_CARDS} timer cards reached.`, 'warning');
+      return;
+    }
     const count = Math.max(2, Math.min(12, Math.floor(Number(this.quickRelayLegCount) || 4)));
     const groupId = this.raceService.addQuickRelay(count);
     this.isQuickRelayModalOpen = false;
