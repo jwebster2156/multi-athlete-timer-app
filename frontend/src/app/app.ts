@@ -1,5 +1,7 @@
-import { Component, HostListener, signal } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, signal } from '@angular/core';
 import { RouterModule, RouterOutlet } from '@angular/router';
+import { SwUpdate } from '@angular/service-worker';
+import { Subscription } from 'rxjs';
 import { UiFeedback } from './components/ui-feedback/ui-feedback';
 import { AuthModal } from './components/auth-modal/auth-modal';
 import { AuthService } from './services/auth-service';
@@ -14,17 +16,58 @@ import { UiFeedbackService } from './services/ui-feedback-service';
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
-export class App {
+export class App implements OnInit, OnDestroy {
   protected readonly title = signal('frontend');
   isMenuOpen = signal<boolean>(false);
+  updateAvailable = signal<boolean>(false);
+
+  private swSub?: Subscription;
+  private readonly onVisibilityChange = () => {
+    if (!document.hidden && this.swUpdate.isEnabled) {
+      this.swUpdate.checkForUpdate().catch(() => {});
+    }
+  };
 
   constructor(
     public auth: AuthService,
     private athleteService: AthleteService,
     private teamService: TeamService,
     private raceService: RaceService,
-    private feedback: UiFeedbackService
+    private feedback: UiFeedbackService,
+    private swUpdate: SwUpdate
   ) {}
+
+  ngOnInit(): void {
+    if (!this.swUpdate.isEnabled) {
+      return;
+    }
+
+    this.swSub = this.swUpdate.versionUpdates.subscribe((event) => {
+      if (event.type === 'VERSION_READY') {
+        this.updateAvailable.set(true);
+      }
+    });
+
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
+  }
+
+  ngOnDestroy(): void {
+    this.swSub?.unsubscribe();
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
+  }
+
+  async applyUpdate(): Promise<void> {
+    try {
+      await this.swUpdate.activateUpdate();
+    } catch {
+      // Fall through to reload so the latest version loads anyway
+    }
+    window.location.reload();
+  }
+
+  dismissUpdate(): void {
+    this.updateAvailable.set(false);
+  }
 
   toggleMenu(event: Event): void {
     event.stopPropagation();

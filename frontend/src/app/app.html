@@ -86,6 +86,20 @@
     </div>
 </nav>
 
+@if (updateAvailable()) {
+    <div class="container mb-2">
+        <div class="alert alert-info bg-dark text-info border-info d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3 mb-0 shadow-sm" role="status">
+            <span class="small fw-semibold">A new version of Multi-Athlete Timer is available.</span>
+            <div class="d-flex align-items-center gap-2 ms-auto">
+                <button type="button" (click)="applyUpdate()" class="btn btn-sm btn-info fw-bold px-3">
+                    Refresh
+                </button>
+                <button type="button" (click)="dismissUpdate()" class="btn-close btn-close-white" aria-label="Dismiss update notification"></button>
+            </div>
+        </div>
+    </div>
+}
+
 <main>
     <router-outlet></router-outlet>
 </main>
