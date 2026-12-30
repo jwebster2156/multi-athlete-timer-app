@@ -57,7 +57,7 @@ function slugifyFilename(name: string): string {
   return name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'race-results';
+    .replace(/^-+|-+$/g, '') || 'results';
 }
 
 function groupEntries(entries: ExportableLapEntry[]): {
@@ -103,7 +103,7 @@ export function downloadRaceCsv(race: ExportableRace): string {
   const maxLaps = allEntries.reduce((max, p) => Math.max(max, p.laps?.length ?? 0), 0);
 
   const headers = [
-    'Race Name',
+    'Result Name',
     'Date',
     'Type',
     'Leg',

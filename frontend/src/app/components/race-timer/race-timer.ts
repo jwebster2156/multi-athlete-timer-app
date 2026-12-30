@@ -830,7 +830,7 @@ export class RaceTimer implements OnInit, OnDestroy {
   }
 
   onExportResultsCsv(): void {
-    const trimmedName = this.raceNameInput.trim() || 'Race Results';
+    const trimmedName = this.raceNameInput.trim() || 'Results';
     const filename = downloadRaceCsv({
       raceName: trimmedName,
       startTime: this.raceStartTimeSnapshot,
@@ -849,7 +849,7 @@ export class RaceTimer implements OnInit, OnDestroy {
   }
 
   async onCopyResults(): Promise<void> {
-    const trimmedName = this.raceNameInput.trim() || 'Race Results';
+    const trimmedName = this.raceNameInput.trim() || 'Results';
     const text = formatRaceSummaryText({
       raceName: trimmedName,
       startTime: this.raceStartTimeSnapshot,
@@ -867,7 +867,7 @@ export class RaceTimer implements OnInit, OnDestroy {
 
     try {
       await navigator.clipboard.writeText(text);
-      this.feedback.showToast('Race results copied!', 'success');
+      this.feedback.showToast('Results copied!', 'success');
     } catch {
       this.feedback.showToast('Could not copy results on this browser.', 'danger');
     }
@@ -1177,7 +1177,7 @@ export class RaceTimer implements OnInit, OnDestroy {
 
   onConfirmSaveRace(): void {
     if (!this.auth.isSignedIn) {
-      this.auth.openAuthModal('Sign in to save races to your account. You can still Copy or Export CSV!');
+      this.auth.openAuthModal('Sign in to save results to your account. You can still Copy or Export CSV!');
       return;
     }
     const trimmedName = this.raceNameInput.trim();
@@ -1213,7 +1213,7 @@ export class RaceTimer implements OnInit, OnDestroy {
       this.hasDraftResults = false;
       this.resultEntries = [];
       this.saveSuccessMessage = null;
-      this.feedback.showToast('Offline — race saved on this device and will sync when back online.', 'info', 4000);
+      this.feedback.showToast('Offline — result saved on this device and will sync when back online.', 'info', 4000);
       this.cdr.detectChanges();
       return;
     }
@@ -1240,9 +1240,9 @@ export class RaceTimer implements OnInit, OnDestroy {
           this.hasDraftResults = false;
           this.resultEntries = [];
           this.saveSuccessMessage = null;
-          this.feedback.showToast('No connection — race saved on this device and will sync when back online.', 'info', 4000);
+          this.feedback.showToast('No connection — result saved on this device and will sync when back online.', 'info', 4000);
         } else {
-          this.saveErrorMessage = "Couldn't save race right now. Please try again in a moment.";
+          this.saveErrorMessage = "Couldn't save results right now. Please try again in a moment.";
         }
         this.cdr.detectChanges();
       }

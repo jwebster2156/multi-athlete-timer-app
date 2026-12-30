@@ -47,7 +47,7 @@
                     <div class="card bg-dark text-white border-secondary text-center p-4 mt-2">
                         <h5 class="fw-bold mb-2">Sign in to manage your roster</h5>
                         <p class="text-white-50 small mb-3">
-                            Create a free account to save teams, athletes, and race history — or head to the Timer page to use quick timers without an account.
+                            Create a free account to save teams, athletes, and result history — or head to the Timer page to use quick timers without an account.
                         </p>
                         <div>
                             <button type="button"
@@ -286,7 +286,7 @@
                     <h5 class="mb-0 fw-bold text-truncate">
                         {{ historyAthlete.firstName }} {{ historyAthlete.lastName }}
                     </h5>
-                    <div class="small text-white-50">Race History</div>
+                    <div class="small text-white-50">Result History</div>
                 </div>
                 <button type="button"
                         class="btn-close btn-close-white flex-shrink-0"
@@ -304,7 +304,7 @@
                     </div>
                 } @else if (athleteHistory.length === 0) {
                     <div class="alert alert-secondary bg-dark text-white-50 border-secondary text-center py-3 mb-0 small">
-                        No races recorded yet — save a race from the <strong class="text-light">Timer</strong> page to start their history.
+                        No results recorded yet — save from the <strong class="text-light">Timer</strong> page to start their history.
                     </div>
                 } @else {
                     <div class="d-flex flex-column gap-2">

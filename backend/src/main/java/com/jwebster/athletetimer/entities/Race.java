@@ -25,7 +25,7 @@ public class Race {
     @JsonIgnore
     private String ownerId;
 
-    private String raceName = "Untitled Race";
+    private String raceName = "Untitled Result";
     private LocalDateTime startTime;
 
     @OneToMany(mappedBy = "race", cascade = CascadeType.ALL, orphanRemoval = true)

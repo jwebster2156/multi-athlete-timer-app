@@ -334,7 +334,7 @@ export class Account {
     this.teamService.clearCache();
     this.raceService.clearCache();
     this.feedback.showToast('Signed out.', 'info');
-    this.router.navigate(['/race-timer']);
+    this.router.navigate(['/timer']);
   }
 
   toggleDeleteSection(): void {
@@ -345,7 +345,7 @@ export class Account {
   async onDeleteAccount(): Promise<void> {
     this.deleteAccountError.set(null);
     const confirmed = await this.feedback.confirm(
-      'This will permanently delete your account, teams, athletes, and all saved races. This action cannot be undone.',
+      'This will permanently delete your account, teams, athletes, and all saved results. This action cannot be undone.',
       {
         title: 'Delete Account',
         confirmText: 'Delete Account',
@@ -370,6 +370,6 @@ export class Account {
     this.teamService.clearCache();
     this.raceService.clearCache();
     this.feedback.showToast('Your account has been deleted.', 'info', 4000);
-    this.router.navigate(['/race-timer']);
+    this.router.navigate(['/timer']);
   }
 }

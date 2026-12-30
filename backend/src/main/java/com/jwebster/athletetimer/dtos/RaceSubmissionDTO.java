@@ -14,13 +14,13 @@ import java.util.List;
 @Setter
 public class RaceSubmissionDTO {
 
-    @NotBlank(message = "Race name cannot be blank")
+    @NotBlank(message = "Result name cannot be blank")
     private String raceName;
 
     @NotNull(message = "Start time cannot be null")
     private LocalDateTime startTime;
 
-    @NotEmpty(message = "Race must include at least one performance")
+    @NotEmpty(message = "Result must include at least one performance")
     @Valid
     private List<PerformanceSubmissionDTO> performances;
 }

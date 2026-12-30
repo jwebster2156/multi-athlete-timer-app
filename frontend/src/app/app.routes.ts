@@ -10,9 +10,13 @@ export const routes: Routes = [
 
     { path: 'athlete-roster', component: AthleteList },
 
-    { path: 'race-timer', component: RaceTimer},
+    { path: 'timer', component: RaceTimer },
 
-    { path: 'races', component: RaceList },
+    { path: 'results', component: RaceList },
+
+    { path: 'race-timer', redirectTo: 'timer', pathMatch: 'full' },
+
+    { path: 'races', redirectTo: 'results', pathMatch: 'full' },
 
     { path: 'privacy', component: Privacy },
 
@@ -20,8 +24,8 @@ export const routes: Routes = [
 
     { path: 'account', component: Account },
 
-    { path: '', redirectTo: 'race-timer', pathMatch: 'full' },
+    { path: '', redirectTo: 'timer', pathMatch: 'full' },
 
-    { path: '**', redirectTo: 'race-timer' }
+    { path: '**', redirectTo: 'timer' }
 
 ];

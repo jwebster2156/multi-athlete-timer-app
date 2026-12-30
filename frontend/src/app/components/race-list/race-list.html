@@ -3,10 +3,10 @@
         <div class="col-lg-auto col-md-auto">
 
             <div class="d-flex gap-3 justify-content-between align-items-center mb-2">
-                <h2 class="fs-2 fw-bold page-title mb-0">Races</h2>
+                <h2 class="fs-2 fw-bold page-title mb-0">Results</h2>
                 @if (auth.user()) {
                     <div class="d-flex flex-column gap-1" style="min-width: 120px;">
-                        <button (click)="openAddRaceModal()" class="btn btn-sm btn-outline-success w-100">+ Add Race</button>
+                        <button (click)="openAddRaceModal()" class="btn btn-sm btn-outline-success w-100">+ Add Result</button>
                     </div>
                 }
             </div>
@@ -16,7 +16,7 @@
                     <div class="alert alert-warning bg-dark text-warning border-warning d-flex justify-content-between align-items-center gap-2 mb-2 py-2 px-3 small" role="alert">
                         <span>
                             <strong>{{ offlineSync.pendingCount() }}</strong>
-                            {{ offlineSync.pendingCount() === 1 ? 'race saved offline, waiting to sync.' : 'races saved offline, waiting to sync.' }}
+                            {{ offlineSync.pendingCount() === 1 ? 'result saved offline, waiting to sync.' : 'results saved offline, waiting to sync.' }}
                         </span>
                         <button type="button"
                                 (click)="onSyncPending()"
@@ -29,9 +29,9 @@
 
                 @if (auth.isInitialized() && !auth.user()) {
                     <div class="card bg-dark text-white border-secondary text-center p-4 mt-2">
-                        <h5 class="fw-bold mb-2">Sign in to view saved races</h5>
+                        <h5 class="fw-bold mb-2">Sign in to view saved results</h5>
                         <p class="text-white-50 small mb-3">
-                            Create a free account to save races, edit splits, and track athlete history — or use quick timers and CSV export on the Timer page anytime.
+                            Create a free account to save results, edit splits, and track athlete history — or use quick timers and CSV export on the Timer page anytime.
                         </p>
                         <div>
                             <button type="button"
@@ -45,7 +45,7 @@
                     <div class="d-flex flex-column align-items-center justify-content-center gap-1 text-white-50 py-4 text-center">
                         <div class="d-flex align-items-center gap-2">
                             <div class="spinner-border spinner-border-sm text-info" role="status" aria-hidden="true"></div>
-                            <span class="small">{{ serverStatus.isWakingUp() ? 'Still loading…' : 'Loading races…' }}</span>
+                            <span class="small">{{ serverStatus.isWakingUp() ? 'Still loading…' : 'Loading results…' }}</span>
                         </div>
                         @if (serverStatus.isWakingUp()) {
                             <span class="small text-white-50">This may take a bit longer — the server might be waking up.</span>
@@ -61,16 +61,16 @@
                             <input type="text"
                                    [(ngModel)]="searchQuery"
                                    name="raceSearch"
-                                   placeholder="Search races or athletes..."
+                                   placeholder="Search results or athletes..."
                                    class="form-control form-control-sm bg-dark text-light border-secondary mb-2">
 
                             <div class="d-flex gap-2">
                                 <select [(ngModel)]="filterValue"
                                         name="raceFilter"
-                                        aria-label="Filter races"
+                                        aria-label="Filter results"
                                         class="form-select form-select-sm bg-dark text-light border-secondary"
                                         style="max-width: 50%;">
-                                    <option value="ALL">All Races</option>
+                                    <option value="ALL">All Results</option>
                                     <option value="RELAYS">Relays Only</option>
                                     <option value="INDIVIDUALS">Individuals Only</option>
                                     <option value="NO_TEAM">Has No Team</option>
@@ -81,7 +81,7 @@
 
                                 <select [(ngModel)]="sortField"
                                         name="raceSort"
-                                        aria-label="Sort races"
+                                        aria-label="Sort results"
                                         class="form-select form-select-sm bg-dark text-light border-secondary flex-grow-1">
                                     <option value="date">Sort: Date</option>
                                     <option value="name">Sort: Name</option>
@@ -258,12 +258,12 @@
                                                 <button type="button"
                                                         (click)="openEditRaceModal(race, $event)"
                                                         class="btn btn-sm btn-outline-warning">
-                                                    Edit Race
+                                                    Edit Result
                                                 </button>
                                                 <button type="button"
                                                         (click)="onDeleteRace(race, $event)"
                                                         class="btn btn-sm btn-outline-danger">
-                                                    Delete Race
+                                                    Delete Result
                                                 </button>
                                             </div>
                                         </div>
@@ -271,15 +271,15 @@
                                 </div>
                             } @empty {
                                 <div class="alert alert-secondary bg-dark text-light border-secondary text-center mt-2">
-                                    No races match your current filter.
+                                    No results match your current filter.
                                 </div>
                             }
                         </div>
                     } @else {
                         <div class="card bg-dark text-white border-secondary text-center p-4 mt-2">
-                            <h5 class="fw-bold mb-2">No saved races yet</h5>
+                            <h5 class="fw-bold mb-2">No saved results yet</h5>
                             <p class="text-white-50 small mb-0">
-                                Save a race from the <strong class="text-danger">Timer</strong> page, or add one manually using <strong class="text-success">+ Add Race</strong>.
+                                Save from the <strong class="text-danger">Timer</strong> page, or add one manually using <strong class="text-success">+ Add Result</strong>.
                             </p>
                         </div>
                     }
@@ -295,7 +295,7 @@
         <div class="card bg-dark text-white border-secondary shadow-lg results-modal-card mx-auto"
              (click)="$event.stopPropagation()">
             <div class="card-header border-secondary d-flex justify-content-between align-items-center gap-2 py-2 px-3">
-                <h5 class="mb-0 fw-bold">{{ editingRaceId !== null ? 'Edit Race' : 'Add Race' }}</h5>
+                <h5 class="mb-0 fw-bold">{{ editingRaceId !== null ? 'Edit Result' : 'Add Result' }}</h5>
                 <div class="d-flex align-items-center gap-2">
                     @if (draftEntries.length > 0) {
                         <button type="button"
@@ -319,13 +319,13 @@
                 <div class="row g-2 mb-3">
                     <div class="col-12 col-sm-7">
                         <label class="form-label text-secondary fw-bold small mb-1" style="letter-spacing: 0.5px;">
-                            RACE NAME
+                            RESULT NAME
                         </label>
                         <input type="text"
                                [(ngModel)]="draftRaceName"
                                name="draftRaceName"
                                maxlength="100"
-                               placeholder="Enter race name..."
+                               placeholder="Enter result name..."
                                class="form-control bg-dark text-white border-secondary">
                     </div>
                     <div class="col-12 col-sm-5">
@@ -366,7 +366,7 @@
 
                 @if (draftEntries.length === 0) {
                     <div class="alert alert-secondary bg-dark text-light border-secondary text-center py-3 mb-0">
-                        Use <strong>+ Add Athlete</strong> or <strong>+ Add Relay</strong> to build this race.
+                        Use <strong>+ Add Athlete</strong> or <strong>+ Add Relay</strong> to build this result.
                     </div>
                 } @else {
                     @for (group of draftRelayGroups; track group.groupId) {
@@ -412,7 +412,7 @@
                         (click)="onSaveDraftRace()"
                         [disabled]="isSavingRace || draftEntries.length === 0 || !draftRaceName.trim() || !draftStartTime || hasInvalidDraftTimes || hasUnselectedDraftEntries"
                         class="btn btn-success fw-bold px-4">
-                    {{ isSavingRace ? 'Saving...' : (editingRaceId !== null ? 'Save Changes' : 'Save Race') }}
+                    {{ isSavingRace ? 'Saving...' : (editingRaceId !== null ? 'Save Changes' : 'Save Result') }}
                 </button>
             </div>
         </div>

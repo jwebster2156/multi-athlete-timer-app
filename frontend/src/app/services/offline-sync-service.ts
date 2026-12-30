@@ -130,8 +130,8 @@ export class OfflineSyncService {
         this.raceService.clearCache();
         this.feedback.showToast(
           syncedCount === 1
-            ? 'Synced 1 saved offline race!'
-            : `Synced ${syncedCount} saved offline races!`,
+            ? 'Synced 1 saved offline result!'
+            : `Synced ${syncedCount} saved offline results!`,
           'success'
         );
       }

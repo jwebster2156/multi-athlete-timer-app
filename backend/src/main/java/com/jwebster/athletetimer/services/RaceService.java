@@ -53,14 +53,14 @@ public class RaceService {
     @Transactional(readOnly = true)
     public Race getRaceById(Long id, String ownerId) {
         Race race = raceRepository.findByIdAndOwnerId(id, ownerId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Race with id " + id + " not found."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Result with id " + id + " not found."));
         return initializeRaceGraph(race);
     }
 
     @Transactional
     public void deleteRaceById(Long id, String ownerId) {
         Race race = raceRepository.findByIdAndOwnerId(id, ownerId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Race with id " + id + " not found."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Result with id " + id + " not found."));
         raceRepository.delete(race);
     }
 
@@ -93,7 +93,7 @@ public class RaceService {
     @Transactional
     public Race updateRace(Long id, RaceSubmissionDTO raceDTO, String ownerId) {
         Race race = raceRepository.findByIdAndOwnerId(id, ownerId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Race with id " + id + " not found."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Result with id " + id + " not found."));
 
         race.setRaceName(raceDTO.getRaceName());
         race.setStartTime(raceDTO.getStartTime());

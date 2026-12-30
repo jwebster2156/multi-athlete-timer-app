@@ -137,8 +137,8 @@ export class RaceList implements OnInit {
         this.isLoading = false;
         if (this.races.length === 0 && this.raceService.cachedRaces === null) {
           this.errorMessage = (typeof navigator !== 'undefined' && !navigator.onLine)
-            ? "You're offline. Connect to the internet to load your races — quick timers still work on the Timer page!"
-            : "Couldn't load your races right now. Please try again in a moment.";
+            ? "You're offline. Connect to the internet to load your results — quick timers still work on the Timer page!"
+            : "Couldn't load your results right now. Please try again in a moment.";
         }
         this.cdr.detectChanges();
       },
@@ -596,7 +596,7 @@ export class RaceList implements OnInit {
         this.isAddModalOpen = false;
         this.editingRaceId = null;
         this.feedback.showToast(
-          wasEditing ? `Race "${trimmedName}" updated!` : `Race "${trimmedName}" added!`,
+          wasEditing ? `Result "${trimmedName}" updated!` : `Result "${trimmedName}" added!`,
           'success'
         );
         this.loadRaces();
@@ -605,8 +605,8 @@ export class RaceList implements OnInit {
         console.error('Error saving race', err);
         this.isSavingRace = false;
         this.saveErrorMessage = (typeof navigator !== 'undefined' && !navigator.onLine)
-          ? "You're offline. Connect to the internet to save changes to this race."
-          : "Couldn't save race right now. Please try again in a moment.";
+          ? "You're offline. Connect to the internet to save changes to this result."
+          : "Couldn't save result right now. Please try again in a moment.";
         this.cdr.detectChanges();
       },
     });
@@ -787,7 +787,7 @@ export class RaceList implements OnInit {
 
     try {
       await navigator.clipboard.writeText(text);
-      this.feedback.showToast('Race results copied!', 'success');
+      this.feedback.showToast('Results copied!', 'success');
     } catch {
       this.feedback.showToast('Could not copy results on this browser.', 'danger');
     }
@@ -796,9 +796,9 @@ export class RaceList implements OnInit {
   async onDeleteRace(race: RaceRecord, event: Event): Promise<void> {
     event.stopPropagation();
     const confirmed = await this.feedback.confirm(
-      `Delete race "${race.raceName}"? This cannot be undone.`,
+      `Delete "${race.raceName}"? This cannot be undone.`,
       {
-        title: 'Delete Race',
+        title: 'Delete Result',
         confirmText: 'Delete',
         confirmClass: 'btn-danger',
       }
@@ -810,12 +810,12 @@ export class RaceList implements OnInit {
     this.raceService.deleteRaceById(race.id).subscribe({
       next: () => {
         this.expandedRaceIds.delete(race.id);
-        this.feedback.showToast(`Race "${race.raceName}" deleted.`, 'info');
+        this.feedback.showToast(`Result "${race.raceName}" deleted.`, 'info');
         this.loadRaces();
       },
       error: (err) => {
         console.error('Error deleting race', err);
-        this.feedback.showToast('Failed to delete race.', 'danger');
+        this.feedback.showToast('Failed to delete result.', 'danger');
       },
     });
   }

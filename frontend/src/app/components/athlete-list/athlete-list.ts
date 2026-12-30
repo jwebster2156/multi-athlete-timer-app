@@ -387,7 +387,7 @@ export class AthleteList implements OnInit {
       error: (err) => {
         console.error('Error loading athlete history', err);
         this.isLoadingHistory = false;
-        this.historyError = 'Failed to load race history.';
+        this.historyError = 'Failed to load result history.';
         this.cdr.detectChanges();
       },
     });
