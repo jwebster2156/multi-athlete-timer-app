@@ -172,4 +172,13 @@ export class AuthModal {
       this.errorMessage.set(error);
     }
   }
+
+  async onMicrosoftSignIn(): Promise<void> {
+    this.errorMessage.set(null);
+    this.infoMessage.set(null);
+    const { error } = await this.auth.signInWithMicrosoft();
+    if (error) {
+      this.errorMessage.set(error);
+    }
+  }
 }

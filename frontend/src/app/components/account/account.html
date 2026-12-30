@@ -55,24 +55,36 @@
                             </div>
                         }
 
-                        @if (!hasGoogleLinked) {
-                            <button type="button"
-                                    (click)="onLinkGoogle()"
-                                    [disabled]="busyIdentityId() !== null"
-                                    class="btn btn-sm btn-outline-light fw-semibold align-self-start mt-1">
-                                {{ busyIdentityId() === 'link-google' ? 'Redirecting...' : 'Link Google' }}
-                            </button>
-                        }
+                        <div class="d-flex flex-wrap gap-2 mt-1">
+                            @if (!hasGoogleLinked) {
+                                <button type="button"
+                                        (click)="onLinkGoogle()"
+                                        [disabled]="busyIdentityId() !== null"
+                                        class="btn btn-sm btn-outline-light fw-semibold">
+                                    {{ busyIdentityId() === 'link-google' ? 'Redirecting...' : 'Link Google' }}
+                                </button>
+                            }
 
-                        @if (!hasEmailProvider) {
-                            <button type="button"
-                                    (click)="toggleLinkEmailSection()"
-                                    [attr.aria-expanded]="isLinkEmailOpen()"
-                                    class="btn btn-sm btn-outline-info fw-semibold align-self-start mt-1">
-                                {{ isLinkEmailOpen() ? 'Cancel' : 'Link Email' }}
-                            </button>
+                            @if (!hasMicrosoftLinked) {
+                                <button type="button"
+                                        (click)="onLinkMicrosoft()"
+                                        [disabled]="busyIdentityId() !== null"
+                                        class="btn btn-sm btn-outline-light fw-semibold">
+                                    {{ busyIdentityId() === 'link-microsoft' ? 'Redirecting...' : 'Link Microsoft' }}
+                                </button>
+                            }
 
-                            @if (isLinkEmailOpen()) {
+                            @if (!hasEmailProvider) {
+                                <button type="button"
+                                        (click)="toggleLinkEmailSection()"
+                                        [attr.aria-expanded]="isLinkEmailOpen()"
+                                        class="btn btn-sm btn-outline-info fw-semibold">
+                                    {{ isLinkEmailOpen() ? 'Cancel' : 'Link Email' }}
+                                </button>
+                            }
+                        </div>
+
+                        @if (!hasEmailProvider && isLinkEmailOpen()) {
                                 <div class="border border-secondary rounded p-3 mt-1">
                                     @if (linkEmailError()) {
                                         <div class="alert alert-danger py-2 small mb-2" role="alert">
@@ -177,7 +189,6 @@
                                         </button>
                                     </form>
                                 </div>
-                            }
                         }
                     </div>
                 }

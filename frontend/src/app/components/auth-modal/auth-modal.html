@@ -196,8 +196,15 @@
                     <button type="button"
                             (click)="onGoogleSignIn()"
                             [disabled]="isSubmitting()"
-                            class="btn btn-outline-light w-100 fw-semibold">
+                            class="btn btn-outline-light w-100 fw-semibold mb-2">
                         Continue with Google
+                    </button>
+
+                    <button type="button"
+                            (click)="onMicrosoftSignIn()"
+                            [disabled]="isSubmitting()"
+                            class="btn btn-outline-light w-100 fw-semibold">
+                        Continue with Microsoft
                     </button>
                 }
             </div>

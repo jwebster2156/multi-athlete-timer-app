@@ -131,6 +131,17 @@ export class AuthService {
     return { error: error?.message ?? null };
   }
 
+  async linkMicrosoftIdentity(): Promise<{ error: string | null }> {
+    const { error } = await this.supabase.auth.linkIdentity({
+      provider: 'azure',
+      options: {
+        scopes: 'email',
+        redirectTo: `${window.location.origin}/account`,
+      },
+    });
+    return { error: error?.message ?? null };
+  }
+
   async signInWithEmail(email: string, password: string): Promise<{ error: string | null }> {
     const { error } = await this.supabase.auth.signInWithPassword({ email, password });
     return { error: error?.message ?? null };
@@ -154,6 +165,17 @@ export class AuthService {
     const { error } = await this.supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
+        redirectTo: window.location.origin,
+      },
+    });
+    return { error: error?.message ?? null };
+  }
+
+  async signInWithMicrosoft(): Promise<{ error: string | null }> {
+    const { error } = await this.supabase.auth.signInWithOAuth({
+      provider: 'azure',
+      options: {
+        scopes: 'email',
         redirectTo: window.location.origin,
       },
     });

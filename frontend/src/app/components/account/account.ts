@@ -73,6 +73,10 @@ export class Account {
     return this.identities().some((id) => id.provider === 'google');
   }
 
+  get hasMicrosoftLinked(): boolean {
+    return this.identities().some((id) => id.provider === 'azure');
+  }
+
   getIdentityEmail(identity: UserIdentity): string | null {
     const email = identity.identity_data?.['email'];
     return typeof email === 'string' && email.trim() ? email : null;
@@ -195,6 +199,16 @@ export class Account {
     }
   }
 
+  async onLinkMicrosoft(): Promise<void> {
+    this.identityError.set(null);
+    this.busyIdentityId.set('link-microsoft');
+    const { error } = await this.auth.linkMicrosoftIdentity();
+    if (error) {
+      this.busyIdentityId.set(null);
+      this.identityError.set(error);
+    }
+  }
+
   get connectedProviders(): string[] {
     const user = this.auth.user();
     const providers = user?.app_metadata?.['providers'];
@@ -214,6 +228,7 @@ export class Account {
 
   formatProvider(provider: string): string {
     if (provider === 'google') return 'Google';
+    if (provider === 'azure') return 'Microsoft';
     if (provider === 'email') return 'Email';
     return provider.charAt(0).toUpperCase() + provider.slice(1);
   }
