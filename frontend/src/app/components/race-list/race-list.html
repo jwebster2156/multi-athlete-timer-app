@@ -342,13 +342,11 @@
                 <div class="d-flex gap-2 mb-3">
                     <button type="button"
                             (click)="onAddDraftIndividual()"
-                            [disabled]="!canAddDraftIndividual"
                             class="btn btn-sm btn-outline-success flex-fill">
                         + Add Athlete
                     </button>
                     <button type="button"
                             (click)="onAddDraftRelay()"
-                            [disabled]="!canAddDraftRelay"
                             class="btn btn-sm btn-outline-info flex-fill">
                         + Add Relay
                     </button>
@@ -384,7 +382,6 @@
                                     @if (isEditingDraft) {
                                         <button type="button"
                                                 (click)="onAddLegToDraftRelay(group.groupId)"
-                                                [disabled]="!canAddDraftIndividual"
                                                 class="btn btn-sm btn-outline-info py-0 px-2">
                                             + Leg
                                         </button>
@@ -413,7 +410,7 @@
             <div class="card-footer border-secondary d-flex justify-content-end py-2 px-3">
                 <button type="button"
                         (click)="onSaveDraftRace()"
-                        [disabled]="isSavingRace || draftEntries.length === 0 || !draftRaceName.trim() || !draftStartTime || hasInvalidDraftTimes"
+                        [disabled]="isSavingRace || draftEntries.length === 0 || !draftRaceName.trim() || !draftStartTime || hasInvalidDraftTimes || hasUnselectedDraftEntries"
                         class="btn btn-success fw-bold px-4">
                     {{ isSavingRace ? 'Saving...' : (editingRaceId !== null ? 'Save Changes' : 'Save Race') }}
                 </button>
@@ -443,18 +440,17 @@
                                placeholder="Guest name"
                                class="form-control form-control-sm bg-dark text-white border-secondary mt-1 mb-1">
                     }
-                    <select [ngModel]="entry.athleteId"
+                    <select [ngModel]="entry.isGuest ? guestOptionValue : entry.athleteId"
                             (ngModelChange)="onSwapDraftAthlete(entry, $event)"
                             class="form-select form-select-sm bg-dark text-white border-secondary mt-1">
-                        @if (entry.isGuest) {
-                            <option [ngValue]="entry.athleteId">Assign roster athlete...</option>
+                        @if (!entry.isGuest && entry.athleteId === 0) {
+                            <option [ngValue]="0" disabled>Select an athlete...</option>
                         }
+                        <option [ngValue]="guestOptionValue">Guest (unlinked)</option>
                         @for (option of getAvailableAthletesForSwap(entry); track option.id) {
-                            @if (!entry.isGuest || option.id !== entry.athleteId) {
-                                <option [ngValue]="option.id">
-                                    {{ option.firstName }} {{ option.lastName }}@if (option.team) { ({{ option.team.name }})}
-                                </option>
-                            }
+                            <option [ngValue]="option.id">
+                                {{ option.firstName }} {{ option.lastName }}@if (option.team) { ({{ option.team.name }})}
+                            </option>
                         }
                     </select>
                 } @else {

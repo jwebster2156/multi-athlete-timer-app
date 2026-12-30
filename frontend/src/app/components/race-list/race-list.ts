@@ -69,6 +69,7 @@ export class RaceList implements OnInit {
   private nextDraftKey: number = 1;
   private nextRelayGroupId: number = 1;
   private nextGuestId: number = -1;
+  readonly guestOptionValue: number = -999999;
 
   private readonly relayBadgeClasses = [
     'bg-info text-dark',
@@ -276,76 +277,58 @@ export class RaceList implements OnInit {
     return this.rosterAthletes.find((a) => a.id !== undefined && !usedIds.has(a.id)) ?? null;
   }
 
-  onAddDraftIndividual(): void {
-    const athlete = this.pickNextUnusedAthlete();
-    if (!athlete || athlete.id === undefined) {
-      return;
-    }
-
-    this.isEditingDraft = true;
-    this.draftEntries.push({
+  private createBlankDraftEntry(relayMeta?: {
+    relayGroupId: number;
+    relayLeg: number;
+    relayTotalLegs: number;
+  }): DraftResultEntry {
+    return {
       key: this.nextDraftKey++,
-      athleteId: athlete.id,
-      firstName: athlete.firstName,
-      lastName: athlete.lastName,
+      athleteId: 0,
+      firstName: '',
+      lastName: '',
       totalTimeMillis: 0,
       laps: [0],
       lapInputs: ['00:00.00'],
       invalidLaps: [false],
       lapsShowing: false,
-    });
+      isGuest: false,
+      relayGroupId: relayMeta?.relayGroupId,
+      relayLeg: relayMeta?.relayLeg,
+      relayTotalLegs: relayMeta?.relayTotalLegs,
+    };
+  }
+
+  onAddDraftIndividual(): void {
+    this.isEditingDraft = true;
+    this.draftEntries.push(this.createBlankDraftEntry());
   }
 
   onAddDraftRelay(): void {
-    const usedIds = new Set(this.draftEntries.map((e) => e.athleteId));
-    const available = this.rosterAthletes.filter((a) => a.id !== undefined && !usedIds.has(a.id));
-    if (available.length < 2) {
-      return;
-    }
-
     const groupId = this.nextRelayGroupId++;
-    const initialCount = Math.min(4, available.length);
+    const initialCount = 4;
     this.isEditingDraft = true;
 
     for (let i = 0; i < initialCount; i++) {
-      const athlete = available[i];
-      this.draftEntries.push({
-        key: this.nextDraftKey++,
-        athleteId: athlete.id!,
-        firstName: athlete.firstName,
-        lastName: athlete.lastName,
-        totalTimeMillis: 0,
-        laps: [0],
-        lapInputs: ['00:00.00'],
-        invalidLaps: [false],
-        lapsShowing: false,
-        relayGroupId: groupId,
-        relayLeg: i + 1,
-        relayTotalLegs: initialCount,
-      });
+      this.draftEntries.push(
+        this.createBlankDraftEntry({
+          relayGroupId: groupId,
+          relayLeg: i + 1,
+          relayTotalLegs: initialCount,
+        })
+      );
     }
   }
 
   onAddLegToDraftRelay(groupId: number): void {
-    const athlete = this.pickNextUnusedAthlete();
-    if (!athlete || athlete.id === undefined) {
-      return;
-    }
-
-    this.draftEntries.push({
-      key: this.nextDraftKey++,
-      athleteId: athlete.id,
-      firstName: athlete.firstName,
-      lastName: athlete.lastName,
-      totalTimeMillis: 0,
-      laps: [0],
-      lapInputs: ['00:00.00'],
-      invalidLaps: [false],
-      lapsShowing: false,
-      relayGroupId: groupId,
-      relayLeg: 1,
-      relayTotalLegs: 1,
-    });
+    this.isEditingDraft = true;
+    this.draftEntries.push(
+      this.createBlankDraftEntry({
+        relayGroupId: groupId,
+        relayLeg: 1,
+        relayTotalLegs: 1,
+      })
+    );
     this.renumberRelayGroup(groupId);
   }
 
@@ -397,7 +380,7 @@ export class RaceList implements OnInit {
 
   getAvailableAthletesForSwap(entry: DraftResultEntry): Athlete[] {
     const available = [...this.rosterAthletes].filter((athlete) => athlete.id !== undefined);
-    if (!available.some((athlete) => athlete.id === entry.athleteId)) {
+    if (entry.athleteId > 0 && !available.some((athlete) => athlete.id === entry.athleteId)) {
       available.unshift({
         id: entry.athleteId,
         firstName: entry.firstName,
@@ -437,15 +420,24 @@ export class RaceList implements OnInit {
       return;
     }
 
+    if (newAthleteId === this.guestOptionValue) {
+      if (!entry.isGuest) {
+        entry.athleteId = this.nextGuestId--;
+        entry.firstName = '';
+        entry.lastName = '';
+        entry.isGuest = true;
+      }
+      return;
+    }
+
+    if (newAthleteId === 0) {
+      return;
+    }
+
     const otherEntry = this.draftEntries.find(
       (item) => item.key !== entry.key && item.athleteId === newAthleteId
     );
     const replacement = this.rosterAthletes.find((athlete) => athlete.id === newAthleteId);
-
-    const prevId = entry.athleteId;
-    const prevFirstName = entry.firstName;
-    const prevLastName = entry.lastName;
-    const prevIsGuest = entry.isGuest;
 
     if (otherEntry) {
       entry.athleteId = otherEntry.athleteId;
@@ -453,10 +445,10 @@ export class RaceList implements OnInit {
       entry.lastName = otherEntry.lastName;
       entry.isGuest = otherEntry.isGuest;
 
-      otherEntry.athleteId = prevId;
-      otherEntry.firstName = prevFirstName;
-      otherEntry.lastName = prevLastName;
-      otherEntry.isGuest = prevIsGuest;
+      otherEntry.athleteId = 0;
+      otherEntry.firstName = '';
+      otherEntry.lastName = '';
+      otherEntry.isGuest = false;
       return;
     }
 
@@ -545,6 +537,10 @@ export class RaceList implements OnInit {
     return this.draftEntries.some((entry) => entry.invalidLaps.some(Boolean));
   }
 
+  get hasUnselectedDraftEntries(): boolean {
+    return this.draftEntries.some((entry) => !entry.isGuest && entry.athleteId === 0);
+  }
+
   onDraftLapInputChanged(entry: DraftResultEntry, index: number, value: string): void {
     entry.lapInputs[index] = value;
     const parsed = this.parseStopwatch(value);
@@ -561,7 +557,7 @@ export class RaceList implements OnInit {
 
   onSaveDraftRace(): void {
     const trimmedName = this.draftRaceName.trim();
-    if (!trimmedName || !this.draftStartTime || this.draftEntries.length === 0 || this.isSavingRace || this.hasInvalidDraftTimes) {
+    if (!trimmedName || !this.draftStartTime || this.draftEntries.length === 0 || this.isSavingRace || this.hasInvalidDraftTimes || this.hasUnselectedDraftEntries) {
       return;
     }
 
