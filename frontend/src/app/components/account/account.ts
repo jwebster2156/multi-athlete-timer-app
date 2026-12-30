@@ -29,6 +29,10 @@ export class Account {
   emailError = signal<string | null>(null);
   emailSuccess = signal<string | null>(null);
 
+  isDeleteOpen = signal<boolean>(false);
+  isDeletingAccount = signal<boolean>(false);
+  deleteAccountError = signal<string | null>(null);
+
   identities = signal<UserIdentity[]>([]);
   isLoadingIdentities = signal<boolean>(false);
   identityError = signal<string | null>(null);
@@ -330,6 +334,42 @@ export class Account {
     this.teamService.clearCache();
     this.raceService.clearCache();
     this.feedback.showToast('Signed out.', 'info');
+    this.router.navigate(['/race-timer']);
+  }
+
+  toggleDeleteSection(): void {
+    this.isDeleteOpen.update((v) => !v);
+    this.deleteAccountError.set(null);
+  }
+
+  async onDeleteAccount(): Promise<void> {
+    this.deleteAccountError.set(null);
+    const confirmed = await this.feedback.confirm(
+      'This will permanently delete your account, teams, athletes, and all saved races. This action cannot be undone.',
+      {
+        title: 'Delete Account',
+        confirmText: 'Delete Account',
+        confirmClass: 'btn-danger',
+      }
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    this.isDeletingAccount.set(true);
+    const { error } = await this.auth.deleteAccount();
+    this.isDeletingAccount.set(false);
+
+    if (error) {
+      this.deleteAccountError.set(error);
+      return;
+    }
+
+    this.raceService.clearRace();
+    this.athleteService.clearCache();
+    this.teamService.clearCache();
+    this.raceService.clearCache();
+    this.feedback.showToast('Your account has been deleted.', 'info', 4000);
     this.router.navigate(['/race-timer']);
   }
 }

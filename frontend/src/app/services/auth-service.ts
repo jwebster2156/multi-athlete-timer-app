@@ -187,4 +187,19 @@ export class AuthService {
     this.session.set(null);
     this.user.set(null);
   }
+
+  async deleteAccount(): Promise<{ error: string | null }> {
+    const { error } = await this.supabase.rpc('delete_own_account');
+    if (error) {
+      return { error: error.message };
+    }
+    try {
+      await this.supabase.auth.signOut({ scope: 'local' });
+    } catch {
+      // User row is already deleted on the server; clear local state regardless
+    }
+    this.session.set(null);
+    this.user.set(null);
+    return { error: null };
+  }
 }
