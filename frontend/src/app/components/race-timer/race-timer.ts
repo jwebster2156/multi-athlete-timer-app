@@ -73,9 +73,13 @@ export class RaceTimer implements OnInit, OnDestroy {
   readonly quickRelayLegOptions: number[] = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
   private dragStartClientX: number = 0;
   private dragStartClientY: number = 0;
+  private dragStartScrollY: number = 0;
+  private lastDragClientX: number = 0;
+  private lastDragClientY: number = 0;
   private dragDeltaX: number = 0;
   private dragDeltaY: number = 0;
   private dragCardRects: DOMRect[] = [];
+  private autoScrollRafId: number = 0;
 
   // Save Race modal state
   isRosterModalOpen: boolean = false;
@@ -104,6 +108,7 @@ export class RaceTimer implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
+    this.stopAutoScroll();
     this.stopLoop();
     this.releaseWakeLock();
   }
@@ -332,12 +337,80 @@ export class RaceTimer implements OnInit, OnDestroy {
     this.resetDragState();
   }
 
+  private stopAutoScroll(): void {
+    if (this.autoScrollRafId) {
+      cancelAnimationFrame(this.autoScrollRafId);
+      this.autoScrollRafId = 0;
+    }
+  }
+
   private resetDragState(): void {
+    this.stopAutoScroll();
     this.draggingCardIndex = null;
     this.dropTargetIndex = null;
     this.dragDeltaX = 0;
     this.dragDeltaY = 0;
     this.dragCardRects = [];
+  }
+
+  private updateDragPositionAndTarget(): void {
+    if (this.draggingCardIndex === null) {
+      return;
+    }
+
+    const scrolled = window.scrollY - this.dragStartScrollY;
+    this.dragDeltaX = this.lastDragClientX - this.dragStartClientX;
+    this.dragDeltaY = (this.lastDragClientY - this.dragStartClientY) + scrolled;
+
+    let target = this.draggingCardIndex;
+    for (let i = 0; i < this.dragCardRects.length; i++) {
+      const rect = this.dragCardRects[i];
+      const top = rect.top - scrolled;
+      const bottom = rect.bottom - scrolled;
+      if (
+        this.lastDragClientX >= rect.left &&
+        this.lastDragClientX <= rect.right &&
+        this.lastDragClientY >= top &&
+        this.lastDragClientY <= bottom
+      ) {
+        target = i;
+        break;
+      }
+    }
+
+    this.dropTargetIndex = target;
+    this.cdr.detectChanges();
+  }
+
+  private runAutoScroll(): void {
+    if (this.draggingCardIndex === null) {
+      this.stopAutoScroll();
+      return;
+    }
+
+    const edgePx = 80;
+    const maxSpeed = 14;
+    const vh = window.innerHeight;
+    let delta = 0;
+
+    if (this.lastDragClientY < edgePx) {
+      const strength = (edgePx - this.lastDragClientY) / edgePx;
+      delta = -Math.ceil(strength * maxSpeed);
+    } else if (this.lastDragClientY > vh - edgePx) {
+      const strength = (this.lastDragClientY - (vh - edgePx)) / edgePx;
+      delta = Math.ceil(strength * maxSpeed);
+    }
+
+    if (delta !== 0) {
+      const prevScrollY = window.scrollY;
+      window.scrollBy(0, delta);
+      if (window.scrollY !== prevScrollY) {
+        this.updateDragPositionAndTarget();
+      }
+      this.autoScrollRafId = requestAnimationFrame(() => this.runAutoScroll());
+    } else {
+      this.autoScrollRafId = 0;
+    }
   }
 
   getDraggingCardTransform(index: number): string | null {
@@ -358,6 +431,9 @@ export class RaceTimer implements OnInit, OnDestroy {
     this.dropTargetIndex = index;
     this.dragStartClientX = event.clientX;
     this.dragStartClientY = event.clientY;
+    this.dragStartScrollY = window.scrollY;
+    this.lastDragClientX = event.clientX;
+    this.lastDragClientY = event.clientY;
     this.dragDeltaX = 0;
     this.dragDeltaY = 0;
     this.dragCardRects = cardEls.map(el => el.getBoundingClientRect());
@@ -369,25 +445,13 @@ export class RaceTimer implements OnInit, OnDestroy {
       return;
     }
 
-    this.dragDeltaX = event.clientX - this.dragStartClientX;
-    this.dragDeltaY = event.clientY - this.dragStartClientY;
+    this.lastDragClientX = event.clientX;
+    this.lastDragClientY = event.clientY;
+    this.updateDragPositionAndTarget();
 
-    let target = this.draggingCardIndex;
-    for (let i = 0; i < this.dragCardRects.length; i++) {
-      const rect = this.dragCardRects[i];
-      if (
-        event.clientX >= rect.left &&
-        event.clientX <= rect.right &&
-        event.clientY >= rect.top &&
-        event.clientY <= rect.bottom
-      ) {
-        target = i;
-        break;
-      }
+    if (!this.autoScrollRafId) {
+      this.autoScrollRafId = requestAnimationFrame(() => this.runAutoScroll());
     }
-
-    this.dropTargetIndex = target;
-    this.cdr.detectChanges();
   }
 
   onCardDragEnd(): void {
