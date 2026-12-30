@@ -49,7 +49,21 @@ export class App {
 
   async onSignOut(): Promise<void> {
     this.closeMenu();
+    if (this.raceService.hasAnyStarted) {
+      const confirmed = await this.feedback.confirm(
+        'You have active or unsaved timer results. Signing out will clear your current timers. Continue?',
+        {
+          title: 'Sign Out',
+          confirmText: 'Sign Out',
+          confirmClass: 'btn-danger',
+        }
+      );
+      if (!confirmed) {
+        return;
+      }
+    }
     await this.auth.signOut();
+    this.raceService.clearRace();
     this.athleteService.clearCache();
     this.teamService.clearCache();
     this.raceService.clearCache();

@@ -64,7 +64,7 @@ export class Account {
     const sorted = [...identities].sort((a, b) => {
       if (a.provider === 'email' && b.provider !== 'email') return -1;
       if (b.provider === 'email' && a.provider !== 'email') return 1;
-      return a.provider.localeCompare(b.provider);
+      return this.formatProvider(a.provider).localeCompare(this.formatProvider(b.provider));
     });
     this.identities.set(sorted);
   }
@@ -311,7 +311,21 @@ export class Account {
   }
 
   async onSignOut(): Promise<void> {
+    if (this.raceService.hasAnyStarted) {
+      const confirmed = await this.feedback.confirm(
+        'You have active or unsaved timer results. Signing out will clear your current timers. Continue?',
+        {
+          title: 'Sign Out',
+          confirmText: 'Sign Out',
+          confirmClass: 'btn-danger',
+        }
+      );
+      if (!confirmed) {
+        return;
+      }
+    }
     await this.auth.signOut();
+    this.raceService.clearRace();
     this.athleteService.clearCache();
     this.teamService.clearCache();
     this.raceService.clearCache();
