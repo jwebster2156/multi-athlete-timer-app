@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RaceService } from '../../services/race-service';
 import { AthleteService } from '../../services/athlete-service';
 import { AuthService } from '../../services/auth-service';
+import { OfflineSyncService } from '../../services/offline-sync-service';
 import { UiFeedbackService } from '../../services/ui-feedback-service';
 import { StopwatchPipe } from '../../pipes/stopwatch-pipe';
 import { RaceSetup } from '../race-setup/race-setup';
@@ -54,6 +55,7 @@ export class RaceTimer implements OnInit, OnDestroy {
     private raceService: RaceService,
     private athleteService: AthleteService,
     public auth: AuthService,
+    public offlineSync: OfflineSyncService,
     private feedback: UiFeedbackService,
     private cdr: ChangeDetectorRef
   ) {}
@@ -1122,8 +1124,22 @@ export class RaceTimer implements OnInit, OnDestroy {
     this.isSavingRace = true;
     this.saveErrorMessage = null;
 
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      this.offlineSync.enqueueRace(submission);
+      this.isSavingRace = false;
+      this.isSaveModalOpen = false;
+      this.isEditingResults = false;
+      this.hasDraftResults = false;
+      this.resultEntries = [];
+      this.saveSuccessMessage = null;
+      this.feedback.showToast('Offline — race saved on this device and will sync when back online.', 'info', 4000);
+      this.cdr.detectChanges();
+      return;
+    }
+
     this.raceService.submitResults(submission).subscribe({
       next: () => {
+        this.raceService.clearCache();
         this.isSavingRace = false;
         this.isSaveModalOpen = false;
         this.isEditingResults = false;
@@ -1136,7 +1152,17 @@ export class RaceTimer implements OnInit, OnDestroy {
       error: (err) => {
         console.error('Error saving race', err);
         this.isSavingRace = false;
-        this.saveErrorMessage = 'Failed to save race. Make sure the backend server is running and try again.';
+        if (err?.status === 0 || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+          this.offlineSync.enqueueRace(submission);
+          this.isSaveModalOpen = false;
+          this.isEditingResults = false;
+          this.hasDraftResults = false;
+          this.resultEntries = [];
+          this.saveSuccessMessage = null;
+          this.feedback.showToast('No connection — race saved on this device and will sync when back online.', 'info', 4000);
+        } else {
+          this.saveErrorMessage = 'Failed to save race. Make sure the backend server is running and try again.';
+        }
         this.cdr.detectChanges();
       }
     });

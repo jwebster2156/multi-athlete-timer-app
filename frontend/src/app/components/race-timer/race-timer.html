@@ -42,6 +42,21 @@
         </div>
     </div>
 
+    @if (offlineSync.pendingCount() > 0) {
+        <div class="alert alert-warning bg-dark text-warning border-warning d-flex justify-content-between align-items-center gap-2 mt-2 mb-1 py-2 px-3 small" role="alert">
+            <span>
+                <strong>{{ offlineSync.pendingCount() }}</strong>
+                {{ offlineSync.pendingCount() === 1 ? 'race saved offline, waiting to sync.' : 'races saved offline, waiting to sync.' }}
+            </span>
+            <button type="button"
+                    (click)="offlineSync.syncPendingRaces(true)"
+                    [disabled]="!offlineSync.isOnline() || offlineSync.isSyncing() || !auth.isSignedIn"
+                    class="btn btn-sm btn-warning fw-semibold flex-shrink-0">
+                {{ offlineSync.isSyncing() ? 'Syncing…' : 'Sync Now' }}
+            </button>
+        </div>
+    }
+
     @if (saveSuccessMessage) {
         <div class="alert alert-success alert-dismissible d-flex justify-content-between align-items-center mt-2 mb-2 py-2" role="alert">
             <span>{{ saveSuccessMessage }}</span>
