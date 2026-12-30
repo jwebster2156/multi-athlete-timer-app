@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.multiathletetimer.twa",
+      "sha256_cert_fingerprints": [
+        "10:CE:AE:CA:D2:6D:85:B2:FB:61:A8:4C:15:EB:9B:BD:00:3B:47:E5:27:DB:4A:64:26:E4:5E:67:D2:A5:A7:8F"
+      ]
+    }
+  }
+]
