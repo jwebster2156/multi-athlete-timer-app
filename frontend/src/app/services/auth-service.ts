@@ -189,7 +189,7 @@ export class AuthService {
   }
 
   async deleteAccount(): Promise<{ error: string | null }> {
-    const { error } = await this.supabase.rpc('delete_own_account');
+    const { error } = await this.supabase.schema('app_api').rpc('delete_own_account');
     if (error) {
       return { error: error.message };
     }
