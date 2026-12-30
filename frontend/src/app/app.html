@@ -40,8 +40,12 @@
                         (click)="toggleMenu($event)"
                         [attr.aria-expanded]="isMenuOpen()"
                         aria-label="Account and menu"
-                        class="btn btn-sm btn-outline-secondary border-0 text-light px-2 py-0 nav-menu-btn">
-                    ⋮
+                        class="btn btn-sm btn-outline-secondary text-light shadow-sm d-inline-flex align-items-center justify-content-center nav-menu-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="3" y1="6" x2="21" y2="6"/>
+                        <line x1="3" y1="12" x2="21" y2="12"/>
+                        <line x1="3" y1="18" x2="21" y2="18"/>
+                    </svg>
                 </button>
 
                 @if (isMenuOpen()) {

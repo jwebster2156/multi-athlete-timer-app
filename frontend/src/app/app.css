@@ -1,12 +1,33 @@
 .nav-menu-anchor {
   position: absolute;
-  top: 0.5rem;
+  top: 0.25rem;
   right: 0.75rem;
   z-index: 1045;
 }
 
 .nav-links-group {
   width: 100%;
+}
+
+.nav-links-group > a {
+  flex: 1 1 0;
+  text-align: center;
+  padding-top: 0.45rem;
+  padding-bottom: 0.45rem;
+  font-size: 0.95rem;
+}
+
+.nav-menu-btn {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+}
+
+@media (min-width: 768px) {
+  .nav-menu-btn {
+    width: 42px;
+    height: 42px;
+  }
 }
 
 @media (min-width: 992px) {
@@ -19,12 +40,32 @@
   .nav-links-group {
     width: auto;
   }
+
+  .nav-links-group > a {
+    flex: 0 0 auto;
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+    font-size: 0.875rem;
+  }
+
+  .nav-menu-btn {
+    width: 42px;
+    height: 42px;
+    border-color: transparent;
+    box-shadow: none !important;
+  }
+
+  .nav-menu-btn svg {
+    width: 24px;
+    height: 24px;
+  }
 }
 
-.nav-menu-btn {
-  min-width: 2.25rem;
-  font-size: 1.55rem;
-  line-height: 1.1;
+@media (min-width: 1200px) {
+  .nav-menu-btn {
+    width: 46px;
+    height: 46px;
+  }
 }
 
 .nav-menu-dropdown {
