@@ -1,8 +1,9 @@
 {
+  "id": "/",
   "name": "Multi-Athlete Timer",
   "short_name": "Multi-Athlete Timer",
-  "description": "The ultimate stopwatch for coaches — time individuals, relays, and save race history.",
-  "start_url": "/race-timer",
+  "description": "The ultimate stopwatch for coaches — time individuals, relays, and save results.",
+  "start_url": "/timer",
   "scope": "/",
   "display": "standalone",
   "background_color": "#181a1f",
@@ -12,13 +13,25 @@
       "src": "/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
