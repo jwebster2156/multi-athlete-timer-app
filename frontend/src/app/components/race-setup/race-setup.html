@@ -112,17 +112,17 @@
                                      (click)="assignedRelay ? null : (isBuildingRelay ? toggleDraftRelayAthlete(athlete.id!) : toggleIndividualAthlete(athlete))">
                                     <div class="row align-items-center">
                                         
-                                        <div class="col-7">
+                                        <div class="col-7 min-w-0">
                                             <h5 class="mb-1 fw-bold text-light text-wrap">
                                                 {{ athlete.firstName }} {{ athlete.lastName }}
                                             </h5>
-                                            <div class="d-flex align-items-center gap-1">
-                                                <span class="badge rounded-pill border shadow-sm text-center text-truncate"
-                                                    [class.bg-secondary]="athlete.team === null"
-                                                    [style.background-color]="athlete.team ? (athlete.team.color || '#0d6efd') : null"
-                                                    [style.color]="athlete.team ? getTeamTextColor(athlete.team.color || '#0d6efd') : null"
-                                                    style="min-width: 4.5rem;">
-                                                    {{ athlete.team ? athlete.team.name : 'No Team' }}
+                                            <div class="d-flex flex-wrap align-items-center gap-1">
+                                                <span class="team-pill" [class.team-pill--none]="athlete.team === null">
+                                                    @if (athlete.team) {
+                                                        <span class="team-pill-dot"
+                                                              [style.background-color]="athlete.team.color || '#0d6efd'"></span>
+                                                    }
+                                                    <span class="team-pill-label">{{ athlete.team ? athlete.team.name : 'No Team' }}</span>
                                                 </span>
                                                 @if (getAthleteStatus(athlete.id!) === 'running') {
                                                     <span class="badge rounded-pill bg-warning text-dark shadow-sm flex-shrink-0">Racing</span>

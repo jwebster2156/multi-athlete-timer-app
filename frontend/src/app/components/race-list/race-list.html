@@ -202,11 +202,12 @@
                                                                         {{ getPerfDisplayName(perf) }}
                                                                     </div>
                                                                     @if (perf.athlete) {
-                                                                        <span class="badge rounded-pill border text-center"
-                                                                              [class.bg-secondary]="perf.athlete.team === null"
-                                                                              [style.background-color]="perf.athlete.team ? (perf.athlete.team.color || '#0d6efd') : null"
-                                                                              [style.color]="perf.athlete.team ? getTeamTextColor(perf.athlete.team.color || '#0d6efd') : null">
-                                                                            {{ perf.athlete.team ? perf.athlete.team.name : 'No Team' }}
+                                                                        <span class="team-pill" [class.team-pill--none]="perf.athlete.team === null">
+                                                                            @if (perf.athlete.team) {
+                                                                                <span class="team-pill-dot"
+                                                                                      [style.background-color]="perf.athlete.team.color || '#0d6efd'"></span>
+                                                                            }
+                                                                            <span class="team-pill-label">{{ perf.athlete.team ? perf.athlete.team.name : 'No Team' }}</span>
                                                                         </span>
                                                                     } @else {
                                                                         <span class="badge rounded-pill border bg-secondary text-center">Guest</span>
