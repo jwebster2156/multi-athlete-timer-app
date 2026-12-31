@@ -30,3 +30,16 @@ select {
   background-color: #6f42c1 !important;
   color: #ffffff !important;
 }
+
+.btn-outline-success:not(.btn-success):not(.active) {
+  --bs-btn-color: #34d399;
+  --bs-btn-border-color: #34d399;
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: #198754;
+  --bs-btn-hover-border-color: #198754;
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: #198754;
+  --bs-btn-active-border-color: #198754;
+  --bs-btn-disabled-color: #34d399;
+  --bs-btn-disabled-border-color: #34d399;
+}
