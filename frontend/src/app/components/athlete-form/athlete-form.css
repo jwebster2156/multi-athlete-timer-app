@@ -1,0 +1,22 @@
+.athlete-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.78);
+    z-index: 1050;
+    overflow-y: auto;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+}
+
+.athlete-modal-card {
+    width: 100%;
+    max-width: 440px;
+    margin-top: 3rem;
+    margin-bottom: 1.5rem;
+}
+
+.btn:focus, .btn:active:focus {
+    box-shadow: none !important;
+    outline: none !important;
+}

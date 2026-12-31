@@ -75,6 +75,7 @@ export class AthleteList implements OnInit {
   importError: string | null = null;
   isImporting: boolean = false;
   private importBackdropMouseDown: boolean = false;
+  private teamBackdropMouseDown: boolean = false;
   readonly maxImportRows = MAX_IMPORT_ROWS;
 
   private readonly relayBadgeClasses = [
@@ -321,7 +322,6 @@ export class AthleteList implements OnInit {
   onEditPressed(athlete: Athlete): void {
     this.selectedAthlete = athlete;
     this.isAddFormVisible = true;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   async onDeletePressed(id: number): Promise<void> {
@@ -357,6 +357,32 @@ export class AthleteList implements OnInit {
   toggleTeamPanel(): void {
     this.isTeamPanelVisible = !this.isTeamPanelVisible;
     this.onCancelTeamEdit();
+  }
+
+  closeTeamPanel(): void {
+    this.isTeamPanelVisible = false;
+    this.onCancelTeamEdit();
+  }
+
+  onTeamBackdropMouseDown(event: MouseEvent): void {
+    this.teamBackdropMouseDown = event.target === event.currentTarget;
+  }
+
+  onTeamBackdropClick(event: MouseEvent): void {
+    if (this.teamBackdropMouseDown && event.target === event.currentTarget) {
+      this.closeTeamPanel();
+    }
+    this.teamBackdropMouseDown = false;
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (this.feedback.activeConfirm()) {
+      return;
+    }
+    if (this.isTeamPanelVisible) {
+      this.closeTeamPanel();
+    }
   }
 
   handleAthleteSaved(): void {

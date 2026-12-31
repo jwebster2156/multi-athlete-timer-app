@@ -301,8 +301,8 @@
                         <button type="button"
                                 (click)="toggleEditDraft()"
                                 class="btn btn-sm fw-semibold"
-                                [class.btn-warning]="!isEditingDraft"
-                                [class.btn-info]="isEditingDraft">
+                                [class.btn-outline-warning]="!isEditingDraft"
+                                [class.btn-outline-info]="isEditingDraft">
                             {{ isEditingDraft ? 'Preview' : 'Edit' }}
                         </button>
                     }
@@ -407,11 +407,19 @@
                 }
             </div>
 
-            <div class="card-footer border-secondary d-flex justify-content-end py-2 px-3">
+            <div class="card-footer border-secondary d-flex justify-content-end gap-2 py-2 px-3">
+                <button type="button"
+                        (click)="closeAddRaceModal()"
+                        [disabled]="isSavingRace"
+                        class="btn btn-sm btn-outline-secondary text-light px-3">
+                    Cancel
+                </button>
                 <button type="button"
                         (click)="onSaveDraftRace()"
                         [disabled]="isSavingRace || draftEntries.length === 0 || !draftRaceName.trim() || !draftStartTime || hasInvalidDraftTimes || hasUnselectedDraftEntries"
-                        class="btn btn-success fw-bold px-4">
+                        class="btn btn-sm fw-bold px-3"
+                        [class.btn-outline-success]="editingRaceId === null"
+                        [class.btn-outline-warning]="editingRaceId !== null">
                     {{ isSavingRace ? 'Saving...' : (editingRaceId !== null ? 'Save Changes' : 'Save Result') }}
                 </button>
             </div>

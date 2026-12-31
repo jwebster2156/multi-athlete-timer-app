@@ -608,10 +608,15 @@
                         </button>
                     </div>
                 </div>
-                <div class="card-footer border-secondary d-flex justify-content-end py-2 px-3">
+                <div class="card-footer border-secondary d-flex justify-content-end gap-2 py-2 px-3">
+                    <button type="button"
+                            (click)="closeQuickRelayModal()"
+                            class="btn btn-sm btn-outline-secondary text-light px-3">
+                        Cancel
+                    </button>
                     <button type="button"
                             (click)="onAddQuickRelay()"
-                            class="btn btn-sm btn-info fw-bold px-4">
+                            class="btn btn-sm btn-outline-info fw-bold px-3">
                         Add Relay
                     </button>
                 </div>
@@ -648,8 +653,8 @@
                         <button type="button"
                                 (click)="toggleEditResults()"
                                 class="btn btn-sm fw-semibold"
-                                [class.btn-warning]="!isEditingResults"
-                                [class.btn-success]="isEditingResults">
+                                [class.btn-outline-warning]="!isEditingResults"
+                                [class.btn-outline-success]="isEditingResults">
                             {{ isEditingResults ? 'Done' : 'Edit' }}
                         </button>
                         <button type="button"
@@ -741,11 +746,17 @@
                             Export CSV
                         </button>
                     </div>
-                    <div class="d-flex gap-2">
+                    <div class="d-flex gap-2 ms-auto">
+                        <button type="button"
+                                (click)="closeSaveModal()"
+                                [disabled]="isSavingRace"
+                                class="btn btn-sm btn-outline-secondary text-light px-3">
+                            Cancel
+                        </button>
                         <button type="button"
                                 (click)="onConfirmSaveRace()"
                                 [disabled]="isSavingRace || resultEntries.length === 0 || !raceNameInput.trim() || hasInvalidResultTimes"
-                                class="btn btn-sm btn-success fw-bold px-3">
+                                class="btn btn-sm btn-outline-success fw-bold px-3">
                             {{ isSavingRace ? 'Saving...' : 'Save Results' }}
                         </button>
                     </div>

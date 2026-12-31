@@ -1,10 +1,21 @@
-import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  EventEmitter,
+  HostListener,
+  Input,
+  OnChanges,
+  Output,
+  SimpleChanges,
+  ViewChild,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Athlete } from '../../models/athlete';
 import { Team } from '../../models/team';
 import { AthleteService } from '../../services/athlete-service';
 import { UiFeedbackService } from '../../services/ui-feedback-service';
-import { FormsModule } from '@angular/forms';
-
 
 @Component({
   selector: 'app-athlete-form',
@@ -12,7 +23,8 @@ import { FormsModule } from '@angular/forms';
   templateUrl: './athlete-form.html',
   styleUrl: './athlete-form.css',
 })
-export class AthleteForm implements OnChanges {
+export class AthleteForm implements OnChanges, AfterViewInit {
+  @ViewChild('firstNameInput') firstNameInput?: ElementRef<HTMLInputElement>;
 
   @Output() athleteSaved = new EventEmitter<void>();
   @Output() athleteCancelled = new EventEmitter<void>();
@@ -25,70 +37,157 @@ export class AthleteForm implements OnChanges {
   newAthlete: Athlete = {
     firstName: '',
     lastName: '',
-    team: null
+    team: null,
   };
 
-  ngOnChanges(): void {
+  isSubmitting: boolean = false;
+  errorMessage: string | null = null;
+  private backdropMouseDown: boolean = false;
+
+  constructor(
+    private athleteService: AthleteService,
+    private feedback: UiFeedbackService,
+    private cdr: ChangeDetectorRef
+  ) {}
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (!changes['athleteToEdit']) {
+      return;
+    }
+
+    this.errorMessage = null;
+    this.isSubmitting = false;
+
     if (this.athleteToEdit != null) {
-      this.newAthlete.id = this.athleteToEdit.id;
-      this.newAthlete.firstName = this.athleteToEdit.firstName;
-      this.newAthlete.lastName = this.athleteToEdit.lastName;
-      this.newAthlete.team = this.athleteToEdit.team;
-      this.selectedTeamValue = this.athleteToEdit.team?.id != null
-        ? String(this.athleteToEdit.team.id)
-        : 'NO_TEAM';
+      this.newAthlete = {
+        id: this.athleteToEdit.id,
+        firstName: this.athleteToEdit.firstName,
+        lastName: this.athleteToEdit.lastName,
+        team: this.athleteToEdit.team,
+      };
+      this.selectedTeamValue =
+        this.athleteToEdit.team?.id != null ? String(this.athleteToEdit.team.id) : 'NO_TEAM';
     } else {
       this.resetForm();
     }
   }
 
-  constructor(
-    private athleteService: AthleteService,
-    private feedback: UiFeedbackService
-  ) {}
+  ngAfterViewInit(): void {
+    queueMicrotask(() => {
+      this.firstNameInput?.nativeElement.focus();
+    });
+  }
+
+  get isEditMode(): boolean {
+    return this.athleteToEdit !== null;
+  }
+
+  get isFormValid(): boolean {
+    return (
+      this.newAthlete.firstName.trim().length > 0 &&
+      this.newAthlete.lastName.trim().length > 0 &&
+      this.selectedTeamValue.length > 0
+    );
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (!this.isSubmitting) {
+      this.onCancelAthlete();
+    }
+  }
+
+  onBackdropMouseDown(event: MouseEvent): void {
+    this.backdropMouseDown = event.target === event.currentTarget;
+  }
+
+  onBackdropClick(event: MouseEvent): void {
+    if (this.backdropMouseDown && event.target === event.currentTarget && !this.isSubmitting) {
+      this.onCancelAthlete();
+    }
+    this.backdropMouseDown = false;
+  }
 
   private buildAthletePayload(): Athlete {
-    const team = this.selectedTeamValue === 'NO_TEAM' || !this.selectedTeamValue
-      ? null
-      : this.teams.find(t => String(t.id) === this.selectedTeamValue) ?? null;
+    const team =
+      this.selectedTeamValue === 'NO_TEAM' || !this.selectedTeamValue
+        ? null
+        : this.teams.find((t) => String(t.id) === this.selectedTeamValue) ?? null;
 
     return {
       ...this.newAthlete,
-      team
+      firstName: this.newAthlete.firstName.trim(),
+      lastName: this.newAthlete.lastName.trim(),
+      team,
     };
   }
 
+  onSubmit(): void {
+    if (!this.isFormValid || this.isSubmitting) {
+      return;
+    }
+
+    if (this.isEditMode) {
+      this.onUpdateAthlete();
+    } else {
+      this.onAddAthlete();
+    }
+  }
+
   onAddAthlete(): void {
+    this.isSubmitting = true;
+    this.errorMessage = null;
     const payload = this.buildAthletePayload();
+
     this.athleteService.addAthlete(payload).subscribe({
       next: (athlete) => {
-        console.log('Athlete successfully added:', athlete);
+        this.isSubmitting = false;
         this.feedback.showToast(`${athlete.firstName} ${athlete.lastName} added!`, 'success');
         this.resetForm();
         this.athleteSaved.emit();
       },
-      error: () => {
-        this.feedback.showToast('Failed to add athlete.', 'danger');
-      }
+      error: (err) => {
+        console.error('Error adding athlete', err);
+        this.isSubmitting = false;
+        this.errorMessage =
+          err?.error?.message ||
+          (typeof navigator !== 'undefined' && !navigator.onLine
+            ? "You're offline. Connect to the internet to add an athlete."
+            : 'Failed to add athlete. Please try again.');
+        this.cdr.detectChanges();
+      },
     });
   }
 
   onUpdateAthlete(): void {
+    this.isSubmitting = true;
+    this.errorMessage = null;
     const payload = this.buildAthletePayload();
+
     this.athleteService.updateAthleteById(payload.id!, payload).subscribe({
       next: (athlete) => {
-        console.log('Athlete successfully updated:', athlete);
+        this.isSubmitting = false;
         this.feedback.showToast(`${athlete.firstName} ${athlete.lastName} updated!`, 'success');
         this.resetForm();
         this.athleteSaved.emit();
       },
-      error: () => {
-        this.feedback.showToast('Failed to update athlete.', 'danger');
-      }
+      error: (err) => {
+        console.error('Error updating athlete', err);
+        this.isSubmitting = false;
+        this.errorMessage =
+          err?.error?.message ||
+          (typeof navigator !== 'undefined' && !navigator.onLine
+            ? "You're offline. Connect to the internet to update this athlete."
+            : 'Failed to update athlete. Please try again.');
+        this.cdr.detectChanges();
+      },
     });
   }
 
   onCancelAthlete(): void {
+    if (this.isSubmitting) {
+      return;
+    }
     this.resetForm();
     this.athleteCancelled.emit();
   }
@@ -96,5 +195,7 @@ export class AthleteForm implements OnChanges {
   resetForm(): void {
     this.newAthlete = { firstName: '', lastName: '', team: null };
     this.selectedTeamValue = '';
+    this.errorMessage = null;
+    this.isSubmitting = false;
   }
 }

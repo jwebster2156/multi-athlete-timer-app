@@ -1,40 +1,111 @@
-<div class="card p-3 mb-4 shadow-sm" style="width: 100%;">
-    <form #athleteForm="ngForm" ngNativeValidate>
-        <div class="row g-2">
-            <!-- First Name input (required) -->
-            <div class="col-md-12">
-                <input type="text" [(ngModel)]="newAthlete.firstName" name="firstName" #firstName="ngModel" required 
-                class="form-control" [class.is-invalid]="firstName.invalid && firstName.touched" placeholder="First Name">
-            </div>
-            <!-- Last Name input (required) -->
-            <div class="col-md-12">
-                <input type="text" [(ngModel)]="newAthlete.lastName" name="lastName" #lastName="ngModel" required
-                class="form-control" [class.is-invalid]="lastName.invalid && lastName.touched" placeholder="Last Name">
-            </div>
-            <!-- Team dropdown (required: pick a team or No Team) -->
-            <div class="col-md-12">
-                <select [(ngModel)]="selectedTeamValue" name="team" #team="ngModel" required
-                class="form-select" [class.is-invalid]="team.invalid && team.touched">
-                    <option value="" disabled selected>Select Team</option>
-                    <option value="NO_TEAM">No Team</option>
-                    @for (t of teams; track t.id) {
-                        <option [value]="t.id">{{ t.name }}</option>
-                    }
-                </select>
-            </div>
-            <!-- Shows add button if "Add" was selected or update button if "Edit" was selected -->
-            <div class="col-6 col-md-auto">
-                @if (athleteToEdit === null) {
-                    <button (click)="onAddAthlete()" [disabled]="athleteForm.invalid" class="btn btn-success w-100 px-4">Add</button>
-                }
-                @else {
-                    <button (click)="onUpdateAthlete()" [disabled]="athleteForm.invalid" class="btn btn-warning w-100 px-4">Update</button>
-                }
-            </div>
-            <!-- Cancel button -->
-            <div class="col-6 col-md-auto">
-                <button (click)="onCancelAthlete()" class="btn btn-danger w-100 px-4">Cancel</button>
-            </div>        
+<div class="athlete-modal-backdrop p-2 p-md-4"
+     (mousedown)="onBackdropMouseDown($event)"
+     (click)="onBackdropClick($event)">
+    <div class="card bg-dark text-white border-secondary shadow-lg athlete-modal-card mx-auto"
+         (click)="$event.stopPropagation()">
+        <div class="card-header border-secondary d-flex justify-content-between align-items-center gap-2 py-2 px-3">
+            <h5 class="mb-0 fw-bold">{{ isEditMode ? 'Edit Athlete' : 'Add Athlete' }}</h5>
+            <button type="button"
+                    class="btn-close btn-close-white flex-shrink-0"
+                    (click)="onCancelAthlete()"
+                    [disabled]="isSubmitting"
+                    aria-label="Close">
+            </button>
         </div>
-    </form>
+
+        <form (ngSubmit)="onSubmit()">
+            <div class="card-body p-3">
+                @if (errorMessage) {
+                    <div class="alert alert-danger py-2 small mb-3" role="alert">
+                        {{ errorMessage }}
+                    </div>
+                }
+
+                <div class="row g-2 mb-2">
+                    <div class="col-12 col-sm-6">
+                        <label class="form-label text-secondary fw-bold small mb-1"
+                               style="letter-spacing: 0.5px;"
+                               for="athlete-first-name">
+                            FIRST NAME
+                        </label>
+                        <input #firstNameInput
+                               id="athlete-first-name"
+                               type="text"
+                               [(ngModel)]="newAthlete.firstName"
+                               name="firstName"
+                               #firstName="ngModel"
+                               required
+                               [disabled]="isSubmitting"
+                               autocomplete="given-name"
+                               class="form-control bg-dark text-white border-secondary"
+                               [class.is-invalid]="firstName.touched && !newAthlete.firstName.trim()"
+                               placeholder="First name">
+                    </div>
+
+                    <div class="col-12 col-sm-6">
+                        <label class="form-label text-secondary fw-bold small mb-1"
+                               style="letter-spacing: 0.5px;"
+                               for="athlete-last-name">
+                            LAST NAME
+                        </label>
+                        <input id="athlete-last-name"
+                               type="text"
+                               [(ngModel)]="newAthlete.lastName"
+                               name="lastName"
+                               #lastName="ngModel"
+                               required
+                               [disabled]="isSubmitting"
+                               autocomplete="family-name"
+                               class="form-control bg-dark text-white border-secondary"
+                               [class.is-invalid]="lastName.touched && !newAthlete.lastName.trim()"
+                               placeholder="Last name">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="form-label text-secondary fw-bold small mb-1"
+                           style="letter-spacing: 0.5px;"
+                           for="athlete-team">
+                        TEAM
+                    </label>
+                    <select id="athlete-team"
+                            [(ngModel)]="selectedTeamValue"
+                            name="team"
+                            #team="ngModel"
+                            required
+                            [disabled]="isSubmitting"
+                            class="form-select bg-dark text-white border-secondary"
+                            [class.is-invalid]="team.invalid && team.touched">
+                        <option value="" disabled>Select team</option>
+                        <option value="NO_TEAM">No Team</option>
+                        @for (t of teams; track t.id) {
+                            <option [value]="t.id">{{ t.name }}</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <div class="card-footer border-secondary d-flex justify-content-end gap-2 py-2 px-3">
+                <button type="button"
+                        (click)="onCancelAthlete()"
+                        [disabled]="isSubmitting"
+                        class="btn btn-sm btn-outline-secondary text-light px-3">
+                    Cancel
+                </button>
+                @if (isEditMode) {
+                    <button type="submit"
+                            [disabled]="!isFormValid || isSubmitting"
+                            class="btn btn-sm btn-outline-warning fw-bold px-3">
+                        {{ isSubmitting ? 'Saving...' : 'Save Changes' }}
+                    </button>
+                } @else {
+                    <button type="submit"
+                            [disabled]="!isFormValid || isSubmitting"
+                            class="btn btn-sm btn-outline-success fw-bold px-3">
+                        {{ isSubmitting ? 'Adding...' : 'Add Athlete' }}
+                    </button>
+                }
+            </div>
+        </form>
+    </div>
 </div>
