@@ -1,7 +1,7 @@
 <div class="container mt-2 mt-md-3 mb-4" style="max-width: 1200px;"> 
     <div class="row mb-1">
         <div class="col-12">
-            <div class="text-center bg-dark p-4 rounded shadow-sm border border-secondary">
+            <div class="text-center bg-dark p-3 p-sm-4 rounded shadow-sm border border-secondary">
                 <h1 class="timer master-clock-size text-white mb-1 fw-mono">{{ masterTimer | stopwatch }}</h1>
                 <h5 class="text-white-50 text-uppercase tracking-widest mb-3">Master Timer</h5>
                 
@@ -9,14 +9,12 @@
                     <div class="d-flex justify-content-center gap-1 w-100">
                         <button (click)="onStartAll()"
                                 [disabled]="!canStartAll"
-                                class="btn btn-success fw-bold fs-2 py-2 shadow-lg border-2"
-                                style="max-width: 200px; width: 48%;">
+                                class="btn btn-success fw-bold py-2 shadow-lg border-2 master-action-btn">
                             START ALL
                         </button>
                         <button (click)="onStopAll()"
                                 [disabled]="!hasRunningTimer"
-                                class="btn btn-danger fw-bold fs-2 py-2 shadow-lg border-2"
-                                style="max-width: 200px; width: 48%;">
+                                class="btn btn-danger fw-bold py-2 shadow-lg border-2 master-action-btn">
                             STOP ALL
                         </button>
                     </div>
@@ -24,15 +22,13 @@
                     <div class="d-flex justify-content-center gap-1 w-100">
                         <button (click)="onResetAll()"
                                 [disabled]="!hasAnyStarted"
-                                class="btn btn-outline-info fw-bold fs-5 py-1 border-1"
-                                style="max-width: 200px; width: 48%;">
+                                class="btn btn-outline-info fw-bold py-1 border-1 master-secondary-btn">
                             RESET ALL
                         </button>
                         <button type="button"
                                 (click)="onClearAll()"
                                 [disabled]="athletes.length === 0"
-                                class="btn btn-outline-danger fw-bold fs-5 py-1 border-1"
-                                style="max-width: 200px; width: 48%;">
+                                class="btn btn-outline-danger fw-bold py-1 border-1 master-secondary-btn">
                             CLEAR ALL
                         </button>
                     </div>

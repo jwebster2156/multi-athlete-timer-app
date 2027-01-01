@@ -156,3 +156,20 @@
         padding: 0.25rem;
     }
 }
+
+.master-action-btn,
+.master-secondary-btn {
+    width: 48%;
+    max-width: 200px;
+    white-space: nowrap;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+}
+
+.master-action-btn {
+    font-size: clamp(1rem, 5.2vw, 2rem);
+}
+
+.master-secondary-btn {
+    font-size: clamp(0.8rem, 3.6vw, 1.25rem);
+}
